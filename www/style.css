@@ -192,10 +192,10 @@ html, body {
   box-shadow: 0 8px 0 #1e1b4b, 0 18px 40px rgba(0, 0, 0, 0.5);
 }
 
-.panel-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 9px; }
+.panel-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-bottom: 9px; }
 .tab-btn {
   border: 2.5px solid #1e1b4b; background: #e2e8f0; color: #334155;
-  font-family: inherit; font-size: 11px; padding: 8px 2px; border-radius: 12px; cursor: pointer;
+  font-family: inherit; font-size: 10px; padding: 7px 1px; border-radius: 12px; cursor: pointer;
   box-shadow: 0 2px 0 #1e1b4b;
 }
 .tab-btn.active { background: #38bdf8; color: #fff; -webkit-text-stroke: 0.4px #1e1b4b; }

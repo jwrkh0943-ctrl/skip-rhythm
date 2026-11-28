@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Outfit:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
-    <audio id="bgmAudio" src="assets/bgm_epic.mp3" loop preload="auto"></audio>
+    <audio id="bgmAudio" src="assets/bgm_cheerful.mp3" loop preload="auto"></audio>
 
     <!-- 상단 카툰 HUD -->
     <header class="top-hud">
@@ -27,7 +27,7 @@
       </div>
 
       <div class="hud-center">
-        <div class="stage-tag" id="stageName">STAGE 1 · 아침 안개 호수</div>
+        <div class="stage-tag" id="stageName">구간 1 · 파스텔 호수</div>
         <div class="boss-track">
           <div class="boss-track-fill" id="bossProgressFill"></div>
           <span class="boss-track-label" id="bossProgressLabel">피버 게이지 0%</span>
@@ -77,8 +77,8 @@
         <div class="hero-badge">CARTOON RUNNER EDITION</div>
         <h1 class="game-logo">SKIP<br /><span>RHYTHM</span></h1>
         <div class="stage-selector">
-          <button class="stage-chip active" id="stBtn0">🌅 안개 호수</button>
-          <button class="stage-chip" id="stBtn1">🌇 황금 협곡</button>
+          <button class="stage-chip active" id="stBtn0">🌸 파스텔 호수</button>
+          <button class="stage-chip" id="stBtn1">🌅 노을 강변</button>
         </div>
       </div>
 
@@ -90,7 +90,8 @@
         <div class="panel-tabs">
           <button class="tab-btn active" data-tab="upgrade">⚡ 강화</button>
           <button class="tab-btn" data-tab="gacha">🎁 뽑기</button>
-          <button class="tab-btn" data-tab="stones">💎 캐릭터(15)</button>
+          <button class="tab-btn" data-tab="stones">💎 돌맹이(15)</button>
+          <button class="tab-btn" data-tab="pets">🐾 펫</button>
           <button class="tab-btn" data-tab="rank">🏆 랭킹</button>
           <button class="tab-btn" data-tab="shop">🛒 스킬</button>
         </div>
@@ -147,6 +148,10 @@
           </div>
         </div>
 
+        <div class="tab-content" id="tab-pets">
+          <div class="upgrade-grid" id="petGrid"></div>
+        </div>
+
         <div class="tab-content" id="tab-rank">
           <div class="rank-list" id="rankList"></div>
         </div>
@@ -185,6 +190,19 @@
       </div>
     </section>
 
+    <!-- 이어달리기(부활) 모달 -->
+    <section class="result-overlay" id="reviveModal" hidden>
+      <div class="result-card">
+        <div class="result-ribbon" style="background:#ec4899;">아까워요!</div>
+        <h2 class="gacha-result-name" style="margin-top:10px;">💦 <span id="reviveDist">0</span>m에서 풍덩!</h2>
+        <p class="gacha-result-desc" id="reviveHint">다음 보물 게이트까지 조금만 더 가면 돼요!</p>
+        <div class="result-btns">
+          <button class="btn-secondary-3d" id="skipReviveBtn">결과 보기</button>
+          <button class="btn-gem-3d" id="doReviveBtn">💎 10 이어달리기</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 결과 모달 -->
     <section class="result-overlay" id="resultOverlay" hidden>
       <div class="result-card">
@@ -205,6 +223,6 @@
     </section>
   </div>
 
-  <script src="game.js?v=14"></script>
+  <script src="game.js?v=15"></script>
 </body>
 </html>
