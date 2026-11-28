@@ -3,148 +3,182 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
-  <title>Skip Rhythm — 물수제비 리듬 v3</title>
+  <meta name="theme-color" content="#0b1528" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Skip Rhythm — 물수제비 리듬 아케이드</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
-  <div id="app">
+  <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Modern Top HUD -->
-    <header class="hud-top">
+    <!-- 상단 HUD (플레이 중 & 로비 공통) -->
+    <header class="top-hud">
       <div class="hud-left">
-        <div class="pill-card">
-          <span class="pill-label">DIST</span>
-          <span class="pill-val" id="hudDistance">0m</span>
+        <div class="pill-stat pearl-pill" title="보유 진주">
+          <span class="pill-icon">🫧</span>
+          <span id="pearlCount" class="pill-val">0</span>
         </div>
-        <div class="pill-card">
-          <span class="pill-label">SKIP</span>
-          <span class="pill-val" id="hudBounces">0</span>
+        <div class="pill-stat best-pill" title="최고 기록">
+          <span class="pill-icon">🏆</span>
+          <span id="bestScore" class="pill-val">0m</span>
         </div>
       </div>
 
-      <div class="stage-track" id="stageTrack">
-        <div class="stage-name" id="sceneryBadge">🌅 아침 안개 호수</div>
-        <div class="track-bar">
-          <div class="track-fill" id="trackFill"></div>
-          <span class="track-boss-icon" id="trackBossIcon">🐢</span>
+      <div class="hud-center" id="bossProgressWrap">
+        <div class="stage-tag" id="stageName">🌅 아침 안개 호수</div>
+        <div class="boss-track">
+          <div class="boss-track-fill" id="bossProgressFill"></div>
+          <span class="boss-track-label" id="bossProgressLabel">보스까지 120m</span>
+          <span class="boss-track-icon">🐉</span>
         </div>
       </div>
 
       <div class="hud-right">
-        <div class="gem-pill">
-          <span class="gem-icon">🫧</span>
-          <span id="hudPearls">0</span>
-        </div>
-        <button id="soundBtn" class="circle-btn" aria-label="사운드 켜기/끄기">🔊</button>
+        <button id="soundBtn" class="icon-btn" aria-label="사운드 토글">🔊</button>
       </div>
     </header>
 
-    <!-- Sub HUD: Best, Fever, Combo -->
-    <div class="hud-sub">
-      <div class="best-tag">🏆 <span id="hudBest">0m</span></div>
-      <div class="fever-meter" id="feverWrap">
-        <span class="fever-tag" id="feverLabel">FEVER</span>
-        <div class="fever-track">
-          <div class="fever-fill" id="feverFill"></div>
+    <!-- 인게임 실시간 거리 & 콤보 -->
+    <div class="ingame-score" id="ingameScoreWrap" hidden>
+      <div class="dist-readout"><span id="distVal">0</span><small>m</small></div>
+      <div class="combo-badge" id="comboBadge" hidden>
+        <span id="comboVal">0</span>x COMBO
+      </div>
+      <div class="fever-banner" id="feverBanner" hidden>🔥 FEVER TIME · 진주 2배!</div>
+    </div>
+
+    <!-- 보스전 체력 바 -->
+    <div class="boss-hp-wrap" id="bossHpWrap" hidden>
+      <div class="boss-hp-title" id="bossHpTitle">🐢 고대 거북 수호자</div>
+      <div class="boss-hp-bar">
+        <div class="boss-hp-fill" id="bossHpFill"></div>
+      </div>
+      <div class="boss-hp-sub" id="bossHpSub">리듬에 맞춰 돌을 튕겨 명중시키세요!</div>
+    </div>
+
+    <!-- 판정 팝업 (컨버스 보조 DOM) -->
+    <div class="judge-layer" id="judgeLayer"></div>
+
+    <!-- 하단 리듬 바 (플레이 중) -->
+    <div class="rhythm-bar-wrap" id="rhythmBarWrap" hidden>
+      <div class="rhythm-hint" id="rhythmHint">파동이 중앙에 모일 때 화면을 탭하세요!</div>
+      <div class="rhythm-track">
+        <div class="rhythm-zone"></div>
+        <div class="rhythm-beat-l" id="beatL"></div>
+        <div class="rhythm-beat-r" id="beatR"></div>
+        <div class="rhythm-core"></div>
+      </div>
+    </div>
+
+    <!-- 투척 파워 게이지 (런칭 대기 중) -->
+    <div class="launch-wrap" id="launchWrap" hidden>
+      <div class="launch-title">✨ 게이지가 초록 구간일 때 탭해서 던지기!</div>
+      <div class="power-bar-outer">
+        <div class="power-bar-sweet"></div>
+        <div class="power-bar-needle" id="powerNeedle"></div>
+      </div>
+    </div>
+
+    <!-- 로비 (타이틀 & 상점) -->
+    <section class="lobby-overlay" id="lobbyOverlay">
+      <div class="lobby-hero">
+        <div class="hero-badge">ARCADE RHYTHM SKIPPING</div>
+        <h1 class="game-logo">SKIP<br /><span>RHYTHM</span></h1>
+        <p class="hero-sub">납작한 돌의 고속 스핀과 비트에 맞춘 완벽한 물수제비</p>
+      </div>
+
+      <div class="lobby-actions">
+        <button class="btn-play-3d" id="playBtn">
+          <span class="play-tri">▶</span> 던지기 시작
+        </button>
+      </div>
+
+      <!-- 하단 3탭 카드 패널 -->
+      <div class="lobby-panel">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="upgrade">⚡ 업그레이드</button>
+          <button class="tab-btn" data-tab="stones">🪨 돌 컬렉션</button>
+          <button class="tab-btn" data-tab="guide">🎵 플레이 팁</button>
+        </div>
+
+        <div class="tab-content active" id="tab-upgrade">
+          <div class="upgrade-grid">
+            <div class="upg-card">
+              <div class="upg-icon">💪</div>
+              <div class="upg-info">
+                <div class="upg-name">투척 파워 <span class="lv-tag" id="lvPower">Lv.1</span></div>
+                <div class="upg-desc">초기 비거리·속도 증가</div>
+              </div>
+              <button class="btn-buy-3d" id="buyPower">🫧 <span id="costPower">25</span></button>
+            </div>
+            <div class="upg-card">
+              <div class="upg-icon">🌀</div>
+              <div class="upg-info">
+                <div class="upg-name">고속 스핀 <span class="lv-tag" id="lvSpin">Lv.1</span></div>
+                <div class="upg-desc">수면 반발력·판정 여유</div>
+              </div>
+              <button class="btn-buy-3d" id="buySpin">🫧 <span id="costSpin">30</span></button>
+            </div>
+            <div class="upg-card">
+              <div class="upg-icon">🫧</div>
+              <div class="upg-info">
+                <div class="upg-name">진주 배율 <span class="lv-tag" id="lvPearl">Lv.1</span></div>
+                <div class="upg-desc">획득 진주 보너스 증가</div>
+              </div>
+              <button class="btn-buy-3d" id="buyPearl">🫧 <span id="costPearl">35</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-stones">
+          <div class="stone-grid" id="stoneGrid"></div>
+        </div>
+
+        <div class="tab-content" id="tab-guide">
+          <div class="guide-box">
+            <div>1️⃣ <b>출발:</b> 상단 게이지가 중앙 초록 구역에 올 때 탭해 강하게 던지세요.</div>
+            <div>2️⃣ <b>리듬 튕기기:</b> 돌이 물에 닿기 직전, 하단 리듬 바의 빛이 중앙에 모일 때 탭하면 <b>PERFECT!</b> 가속 + 진주 획득!</div>
+            <div>3️⃣ <b>피버 & 보스:</b> 5연속 PERFECT 시 피버 타임 발동! 120m마다 등장하는 수호자 보스를 격파하면 대량 진주를 얻습니다.</div>
+          </div>
         </div>
       </div>
-      <div id="comboBadge" class="combo-pill hidden">0 COMBO</div>
-    </div>
+    </section>
 
-    <!-- Boss HP Floating Card -->
-    <div id="bossHud" class="boss-card hidden">
-      <div class="boss-top">
-        <span id="bossName">🐢 거대 바위 거북</span>
-        <span id="bossHpText">4 / 4</span>
-      </div>
-      <div class="boss-hp-track">
-        <div class="boss-hp-fill" id="bossFill"></div>
-      </div>
-    </div>
-
-    <!-- Center Launch Overlay -->
-    <div id="promptOverlay" class="prompt-overlay">
-      <div class="hero-card" id="titleCard">
-        <div class="hero-tag">RHYTHM ARCADE</div>
-        <h1>SKIP RHYTHM</h1>
-        <p>꾹 눌러 <strong>초록 구간</strong>에서 던지고, 물에 닿는 박자에 맞춰 <strong>리듬 탭!</strong></p>
-      </div>
-
-      <div class="gauge-box" id="launchGaugeWrap">
-        <div class="gauge-track">
-          <div class="gauge-zone"></div>
-          <div class="gauge-needle" id="launchNeedle"></div>
-        </div>
-        <div class="gauge-hint" id="launchHint">화면을 꾹 눌러 파워를 모으세요</div>
-      </div>
-    </div>
-
-    <!-- Floating Judgment -->
-    <div id="judgmentText" class="judgment-pop"></div>
-
-    <!-- Result Modal -->
-    <div id="resultModal" class="modal hidden">
-      <div class="modal-panel">
-        <div class="record-ribbon hidden" id="newRecordBadge">🎉 NEW BEST RECORD!</div>
-        <h2 id="resultTitle">물속으로 퐁당!</h2>
-        <div class="stats-grid">
-          <div class="stat-tile">
-            <span>날아간 거리</span>
-            <strong id="resDistance">0m</strong>
+    <!-- 결과 모달 -->
+    <section class="result-overlay" id="resultOverlay" hidden>
+      <div class="result-card">
+        <div class="result-ribbon" id="resultRibbon">RUN COMPLETE</div>
+        <h2 class="result-dist"><span id="resDist">0</span>m</h2>
+        <div class="result-new" id="resNewBest" hidden>🎉 NEW BEST RECORD!</div>
+        <div class="result-stats">
+          <div class="res-box">
+            <span>최대 콤보</span>
+            <strong id="resCombo">0x</strong>
           </div>
-          <div class="stat-tile">
-            <span>물수제비</span>
-            <strong id="resBounces">0회</strong>
+          <div class="res-box">
+            <span>물수제비 횟수</span>
+            <strong id="resSkips">0회</strong>
           </div>
-          <div class="stat-tile">
-            <span>처치 보스</span>
-            <strong id="resBosses">0마리</strong>
-          </div>
-          <div class="stat-tile accent">
+          <div class="res-box highlight">
             <span>획득 진주</span>
             <strong id="resPearls">+0 🫧</strong>
           </div>
         </div>
-        <div class="modal-btns">
-          <button id="adDoubleBtn" class="btn-gold">🎬 광고 보고 진주 2배</button>
-          <button id="retryBtn" class="btn-primary">다시 던지기</button>
+        <div class="result-btns">
+          <button class="btn-secondary-3d" id="toLobbyBtn">🏠 로비로</button>
+          <button class="btn-play-3d small" id="retryBtn">▶ 다시 던지기</button>
         </div>
       </div>
-    </div>
-
-    <!-- Modern 3D Bevel Bottom Shop -->
-    <footer class="bottom-dock" id="upgradeBar">
-      <div class="stone-strip" id="stoneList"></div>
-      <div class="upg-row">
-        <button class="upg-card" data-upg="power" id="upgPower">
-          <div class="upg-head">
-            <span>💪 파워</span>
-            <span class="lv-pill" id="lvPower">Lv.1</span>
-          </div>
-          <div class="upg-price" id="costPower">🫧 15</div>
-        </button>
-        <button class="upg-card" data-upg="spin" id="upgSpin">
-          <div class="upg-head">
-            <span>🌀 회전</span>
-            <span class="lv-pill" id="lvSpin">Lv.1</span>
-          </div>
-          <div class="upg-price" id="costSpin">🫧 20</div>
-        </button>
-        <button class="upg-card" data-upg="pearl" id="upgPearl">
-          <div class="upg-head">
-            <span>🫧 진주</span>
-            <span class="lv-pill" id="lvPearl">Lv.1</span>
-          </div>
-          <div class="upg-price" id="costPearl">🫧 25</div>
-        </button>
-      </div>
-    </footer>
+    </section>
   </div>
 
-  <script src="game.js?v=3"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
