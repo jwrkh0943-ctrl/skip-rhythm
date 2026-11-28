@@ -98,7 +98,11 @@ html, body {
   background: var(--glass); backdrop-filter: blur(8px); color: #fff;
   border: 1.5px solid var(--glass-border); font-size: 26px; cursor: pointer;
 }
-.char-info-float { margin-top: 195px; text-align: center; text-shadow: 0 2px 8px rgba(15,23,42,0.7); }
+.char-info-float {
+  position: fixed; bottom: 186px; left: 50%; transform: translateX(-50%);
+  width: 90%; text-align: center; text-shadow: 0 2px 8px rgba(15,23,42,0.75);
+  pointer-events: none;
+}
 .char-tier-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }
 .tier-tag {
   display: inline-block; background: linear-gradient(90deg, #6366f1, #ec4899);
