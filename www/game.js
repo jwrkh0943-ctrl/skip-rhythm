@@ -224,7 +224,8 @@
     bubbles: [],
     ambientDots: [],
     boss: null,
-    nextBossAt: 120
+    nextBossAt: 120,
+    lastBubbleX: 0
   };
 
   function resize() {
@@ -326,6 +327,7 @@
     state.bubbles = [];
     state.boss = null;
     state.nextBossAt = 120;
+    state.lastBubbleX = W * 0.2 + 240;
 
     state.stone.x = W * 0.2;
     state.stone.y = waterY() - 95;
@@ -368,13 +370,14 @@
   }
 
   function spawnBubblesAhead() {
-    for (let i = 0; i < 6; i++) {
+    while (state.lastBubbleX < state.stone.x + W + 320) {
       state.bubbles.push({
-        x: state.stone.x + 260 + i * 240 + Math.random() * 110,
-        y: waterY() - 36 - Math.random() * 90,
+        x: state.lastBubbleX,
+        y: waterY() - 36 - Math.random() * 88,
         r: 13,
         taken: false
       });
+      state.lastBubbleX += 240 + Math.random() * 140;
     }
   }
 
@@ -625,9 +628,7 @@
         playTone(987.77, 0.1, 'sine', 0.12);
       }
     });
-    if (state.bubbles.length < 4 || state.bubbles[state.bubbles.length - 1].x < s.x + W) {
-      spawnBubblesAhead();
-    }
+    spawnBubblesAhead();
     state.bubbles = state.bubbles.filter(b => !b.taken && b.x > state.camX - 100);
 
     // 수면 충돌 체크
