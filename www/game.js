@@ -7,16 +7,28 @@
   bgImgs[0].src = 'assets/bg_dawn.png';
   bgImgs[1].src = 'assets/bg_sunset.png';
 
-  const STORAGE_KEY = 'skip_rhythm_v7_studio';
+  const STORAGE_KEY = 'skip_rhythm_v11_cartoon';
   const STONES = [
-    { id: 'river', name: '꼬마 강돌이', grade: 'COMMON', ico: '🪨', desc: '고유 스킬: 기본 비거리 & 진주 +10%', color: '#64748b', rim: '#f8fafc', stripe: '#334155', trail: 'rgba(186,230,253,0.85)', fx: '#38bdf8', bonus: 1.1 },
-    { id: 'flame', name: '불꽃 파이어', grade: 'RARE', ico: '🔥', desc: '고유 스킬: PERFECT 시 가속 +15% 폭발', color: '#ef4444', rim: '#fde047', stripe: '#991b1b', trail: 'rgba(251,146,60,0.95)', fx: '#fb923c', bonus: 1.3 },
-    { id: 'ice', name: '빙하 아이스', grade: 'RARE', ico: '❄️', desc: '고유 스킬: 수면 감속 25% 완화', color: '#38bdf8', rim: '#e0f2fe', stripe: '#0369a1', trail: 'rgba(125,211,252,0.95)', fx: '#bae6fd', bonus: 1.35 },
-    { id: 'forest', name: '숲의 요정', grade: 'RARE', ico: '🌿', desc: '고유 스킬: 부스트 링 진주 +50% 추가', color: '#22c55e', rim: '#dcfce7', stripe: '#15803d', trail: 'rgba(74,222,128,0.95)', fx: '#4ade80', bonus: 1.4 },
-    { id: 'thunder', name: '번개 스파크', grade: 'EPIC', ico: '⚡', desc: '고유 스킬: 부스트 링 자석 범위 +40%', color: '#06b6d4', rim: '#cffafe', stripe: '#155e75', trail: 'rgba(34,211,238,0.95)', fx: '#67e8f9', bonus: 1.55 },
-    { id: 'ninja', name: '닌자 쉐도우', grade: 'EPIC', ico: '🥷', desc: '고유 스킬: 콤보당 랭킹 포인트 +30%', color: '#334155', rim: '#cbd5e1', stripe: '#0f172a', trail: 'rgba(148,163,184,0.9)', fx: '#e2e8f0', bonus: 1.65 },
-    { id: 'galaxy', name: '은하수 스타', grade: 'EPIC', ico: '🌌', desc: '고유 스킬: 피버 타임 지속 +2초 연장', color: '#8b5cf6', rim: '#fbcfe8', stripe: '#4c1d95', trail: 'rgba(192,132,252,0.95)', fx: '#f472b6', bonus: 1.8 },
-    { id: 'dragon', name: '황금 용왕', grade: 'LEGENDARY', ico: '🐉', desc: '고유 스킬: 진주 2배 + 보스 타격 2배!', color: '#f59e0b', rim: '#fef08a', stripe: '#92400e', trail: 'rgba(253,224,71,0.98)', fx: '#fde047', bonus: 2.0 }
+    // COMMON (3)
+    { id: 'river', name: '꼬마 강돌이', grade: 'COMMON', ico: '🪨', desc: '기본 비거리 & 진주 +10%', color: '#94a3b8', rim: '#f8fafc', stripe: '#475569', trail: 'rgba(186,230,253,0.85)', fx: '#38bdf8', bonus: 1.1 },
+    { id: 'pebble', name: '조약돌 친구', grade: 'COMMON', ico: '⚪', desc: '스핀 안정성 +10%', color: '#cbd5e1', rim: '#ffffff', stripe: '#64748b', trail: 'rgba(226,232,240,0.85)', fx: '#94a3b8', bonus: 1.1 },
+    { id: 'moss', name: '이끼 돌멩이', grade: 'COMMON', ico: '🟢', desc: '물 위 반발력 +8%', color: '#4ade80', rim: '#dcfce7', stripe: '#166534', trail: 'rgba(134,239,172,0.85)', fx: '#22c55e', bonus: 1.15 },
+    // RARE (3)
+    { id: 'flame', name: '불꽃 파이어', grade: 'RARE', ico: '🔥', desc: 'PERFECT 시 가속 +15% 폭발', color: '#ef4444', rim: '#fde047', stripe: '#991b1b', trail: 'rgba(251,146,60,0.95)', fx: '#fb923c', bonus: 1.3 },
+    { id: 'ice', name: '빙하 아이스', grade: 'RARE', ico: '❄️', desc: '수면 감속 25% 완화', color: '#38bdf8', rim: '#e0f2fe', stripe: '#0369a1', trail: 'rgba(125,211,252,0.95)', fx: '#bae6fd', bonus: 1.35 },
+    { id: 'forest', name: '숲의 요정', grade: 'RARE', ico: '🌿', desc: '부스트 링 진주 +50% 추가', color: '#22c55e', rim: '#dcfce7', stripe: '#15803d', trail: 'rgba(74,222,128,0.95)', fx: '#4ade80', bonus: 1.4 },
+    // EPIC (3)
+    { id: 'thunder', name: '번개 스파크', grade: 'EPIC', ico: '⚡', desc: '부스트 링 자석 범위 +40%', color: '#06b6d4', rim: '#cffafe', stripe: '#155e75', trail: 'rgba(34,211,238,0.95)', fx: '#67e8f9', bonus: 1.55 },
+    { id: 'ninja', name: '닌자 쉐도우', grade: 'EPIC', ico: '🥷', desc: '콤보당 랭킹 포인트 +30%', color: '#334155', rim: '#cbd5e1', stripe: '#0f172a', trail: 'rgba(148,163,184,0.9)', fx: '#e2e8f0', bonus: 1.65 },
+    { id: 'mecha', name: '메카 사이버', grade: 'EPIC', ico: '🤖', desc: '보스 타격 탄환 2발 발사', color: '#6366f1', rim: '#a5f3fc', stripe: '#312e81', trail: 'rgba(129,140,248,0.95)', fx: '#22d3ee', bonus: 1.7 },
+    // UNIQUE (3)
+    { id: 'galaxy', name: '은하수 스타', grade: 'UNIQUE', ico: '🌌', desc: '피버 타임 지속 +2초 연장', color: '#8b5cf6', rim: '#fbcfe8', stripe: '#4c1d95', trail: 'rgba(192,132,252,0.95)', fx: '#f472b6', bonus: 1.85 },
+    { id: 'vampire', name: '뱀파이어 루비', grade: 'UNIQUE', ico: '🧛', desc: 'GREAT도 속도 감소 없음!', color: '#be123c', rim: '#fda4af', stripe: '#4c0519', trail: 'rgba(244,63,94,0.95)', fx: '#fb7185', bonus: 1.9 },
+    { id: 'pirate', name: '해적 캡틴', grade: 'UNIQUE', ico: '🏴‍☠️', desc: '보물 링 획득 시 💎+1 보너스', color: '#78350f', rim: '#fde68a', stripe: '#451a03', trail: 'rgba(245,158,11,0.9)', fx: '#fbbf24', bonus: 1.95 },
+    // LEGENDARY (3)
+    { id: 'dragon', name: '황금 용왕', grade: 'LEGENDARY', ico: '🐉', desc: '진주 2배 + 보스 타격 2배!', color: '#f59e0b', rim: '#fef08a', stripe: '#92400e', trail: 'rgba(253,224,71,0.98)', fx: '#fde047', bonus: 2.2 },
+    { id: 'phoenix', name: '불사조 피닉스', grade: 'LEGENDARY', ico: '🦅', desc: '속도 저하 시 1회 부활 점프!', color: '#f97316', rim: '#fef08a', stripe: '#7c2d12', trail: 'rgba(251,146,60,0.98)', fx: '#fde047', bonus: 2.3 },
+    { id: 'zeus', name: '천공의 제우스', grade: 'LEGENDARY', ico: '👑', desc: '모든 스탯 & 랭킹 포인트 +35%', color: '#eab308', rim: '#ffffff', stripe: '#713f12', trail: 'rgba(254,240,138,0.98)', fx: '#38bdf8', bonus: 2.5 }
   ];
 
   const STAGES = [
@@ -113,6 +125,7 @@
     stoneGrid: document.getElementById('stoneGrid'),
     charBadge: document.getElementById('charBadge'),
     charName: document.getElementById('charName'),
+    charGrade: document.getElementById('charGrade'),
     charLv: document.getElementById('charLv'),
     costChar: document.getElementById('costChar'),
     upgradeCharBtn: document.getElementById('upgradeCharBtn'),
@@ -156,37 +169,16 @@
     else { playTone(140, 0.12, 'sawtooth', 0.06, -50); }
   }
 
-  // --- 138 BPM 박진감 넘치는 아케이드 신스-EDM BGM 엔진 ---
-  let bgmTimer = null;
-  let bgmStep = 0;
-  const BGM_BASS = [130.81, 261.63, 130.81, 196.00, 155.56, 311.13, 174.61, 196.00, 130.81, 261.63, 130.81, 196.00, 174.61, 196.00, 233.08, 196.00];
-  const BGM_LEAD = [523.25, 0, 622.25, 783.99, 698.46, 0, 622.25, 587.33, 523.25, 622.25, 783.99, 1046.50, 932.33, 783.99, 698.46, 783.99];
+  // --- 웅장한 저작권 프리(CC0) 오케스트라 BGM 컨트롤 ---
+  const bgmAudio = document.getElementById('bgmAudio');
+  if (bgmAudio) bgmAudio.volume = 0.45;
   function startBgm() {
-    if (!save.sound || bgmTimer) return;
+    if (!save.sound || !bgmAudio) return;
     ensureAudio();
-    const tick = () => {
-      if (!save.sound || (state.mode !== 'playing' && state.mode !== 'launch')) return;
-      const step = bgmStep % 16;
-      // 4-on-the-floor 펀치 킥
-      if (step % 4 === 0) playTone(76, 0.1, 'sine', 0.16, -42);
-      // 2·4박 스네어 크랙
-      if (step % 8 === 4) playTone(260, 0.08, 'sawtooth', 0.08, -140);
-      // 16비트 하이햇
-      playTone(step % 2 === 1 ? 1850 : 1200, 0.025, 'triangle', 0.032);
-      // 드라이빙 옥타브 베이스
-      playTone(BGM_BASS[step], 0.11, 'sawtooth', 0.048);
-      // 신나는 신스 리드 멜로디
-      const lead = BGM_LEAD[step];
-      if (lead > 0) playTone(lead, 0.13, 'square', 0.035);
-
-      bgmStep++;
-      const interval = state.feverTimer > 0 ? 180 : 215; // 138 BPM / 피버 166 BPM
-      bgmTimer = setTimeout(tick, interval);
-    };
-    tick();
+    bgmAudio.play().catch(() => {});
   }
   function stopBgm() {
-    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+    if (bgmAudio) bgmAudio.pause();
   }
 
   let W = 0, H = 0, dpr = 1;
@@ -256,6 +248,7 @@
     const cChar = Math.floor(40 * Math.pow(1.5, lv - 1));
     el.charBadge.textContent = st.ico;
     el.charName.textContent = st.name;
+    el.charGrade.textContent = st.grade;
     el.charLv.textContent = `Lv.${lv}`;
     el.costChar.textContent = cChar;
     el.upgradeCharBtn.disabled = save.pearls < cChar;
@@ -290,9 +283,9 @@
       const selected = save.selectedStone === s.id;
       const lv = save.stoneLv[s.id] || 1;
       const div = document.createElement('div');
-      div.className = `stone-item ${selected ? 'selected' : ''}`;
+      div.className = `stone-item grade-${s.grade} ${selected ? 'selected' : ''}`;
       div.innerHTML = `
-        <div class="stone-swatch" style="background:linear-gradient(135deg,${s.rim},${s.color});"></div>
+        <div class="stone-ico">${s.ico}</div>
         <div class="stone-label">${s.name}</div>
         <div class="stone-cost">${unlocked ? (selected ? `Lv.${lv} 장착` : `Lv.${lv}`) : '미보유'}</div>
       `;
@@ -1012,7 +1005,12 @@
   el.drawGachaBtn.onclick = () => {
     if (save.gems < 30) return;
     save.gems -= 30;
-    const pool = STONES.slice(1);
+    const r = Math.random();
+    let targetGrade = 'RARE';
+    if (r > 0.92) targetGrade = 'LEGENDARY';
+    else if (r > 0.75) targetGrade = 'UNIQUE';
+    else if (r > 0.45) targetGrade = 'EPIC';
+    const pool = STONES.filter(s => s.grade === targetGrade);
     const pick = pool[Math.floor(Math.random() * pool.length)];
     if (!save.unlocked.includes(pick.id)) save.unlocked.push(pick.id);
     save.stoneLv[pick.id] = (save.stoneLv[pick.id] || 0) + 1;
