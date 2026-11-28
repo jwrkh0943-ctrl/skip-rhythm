@@ -145,6 +145,36 @@
     else { playTone(140, 0.12, 'sawtooth', 0.06, -50); }
   }
 
+  // --- 120 BPM 아케이드 리듬 BGM 엔진 ---
+  let bgmTimer = null;
+  let bgmStep = 0;
+  const BGM_BASS = [130.81, 130.81, 164.81, 196.00, 146.83, 146.83, 174.61, 196.00];
+  const BGM_LEAD = [523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 659.25];
+  function startBgm() {
+    if (!save.sound || bgmTimer) return;
+    ensureAudio();
+    const tick = () => {
+      if (!save.sound || (state.mode !== 'playing' && state.mode !== 'launch')) return;
+      const step = bgmStep % 8;
+      // 4비트 킥 드럼 느낌의 저음
+      if (step % 2 === 0) playTone(68, 0.09, 'sine', 0.12, -32);
+      // 하이햇
+      playTone(step % 2 === 1 ? 1450 : 980, 0.03, 'triangle', 0.028);
+      // 베이스 + 경쾌한 아르페지오 리드
+      playTone(BGM_BASS[step], 0.15, 'triangle', 0.055);
+      if (step % 2 === 0 || state.feverTimer > 0) {
+        playTone(BGM_LEAD[step], 0.14, 'sine', 0.042);
+      }
+      bgmStep++;
+      const interval = state.feverTimer > 0 ? 210 : 250; // 120 BPM / 피버 142 BPM
+      bgmTimer = setTimeout(tick, interval);
+    };
+    tick();
+  }
+  function stopBgm() {
+    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+  }
+
   let W = 0, H = 0, dpr = 1;
   const GRAVITY = 420;
 
@@ -257,6 +287,7 @@
     el.ingameScoreWrap.hidden = true;
     el.bossHpWrap.hidden = true;
     el.skillDock.hidden = true;
+    startBgm();
   }
 
   function launchStone() {
@@ -424,6 +455,7 @@
   }
 
   function finishRun() {
+    stopBgm();
     state.mode = 'result';
     const finalDist = Math.floor(state.dist);
     const isNew = finalDist > save.best;
@@ -595,45 +627,69 @@
       ctx.fillRect(-80, -80, W + 160, H + 160);
     }
 
+    // 1-2. 인게임 가독성 확보용 배경 다크 비네팅 오버레이
+    if (state.mode === 'playing' || state.mode === 'launch') {
+      const dim = ctx.createLinearGradient(0, 0, 0, H);
+      dim.addColorStop(0, 'rgba(5, 11, 24, 0.36)');
+      dim.addColorStop(0.65, 'rgba(5, 11, 24, 0.24)');
+      dim.addColorStop(1, 'rgba(5, 11, 24, 0.45)');
+      ctx.fillStyle = dim;
+      ctx.fillRect(-80, -80, W + 160, H + 160);
+    }
+
     // 2. 수면 하이라이트 라인 & 동적 물결
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-80, wY);
     ctx.lineTo(W + 80, wY);
     ctx.stroke();
 
-    // 3. 황금 부스트 링
+    // 3. 황금 부스트 링 (다크 외곽선 + 강한 네온 글로우)
     state.rings.forEach(r => {
       const sx = r.x - state.camX;
       ctx.save();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.ellipse(sx, r.y, 12, r.r, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 4;
       ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.ellipse(sx, r.y, 11, r.r, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, r.y, 12, r.r, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     });
 
-    // 4. 수면 수렴 타겟 링
+    // 4. 수면 수렴 타겟 링 (진한 아웃라인으로 배경 분리)
     if (state.mode === 'playing') {
       const land = predictLanding();
       if (land && land.t < 0.72) {
         const lx = land.x - state.camX;
         const ratio = Math.min(1, land.t / 0.72);
-        const outerRx = 18 + ratio * 46;
+        const outerRx = 19 + ratio * 46;
         const inZone = land.t <= 0.28;
         ctx.save();
-        ctx.strokeStyle = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : 'rgba(255,255,255,0.65)');
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.ellipse(lx, wY + 2, 18, 6.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx, wY + 2, 19, 7, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : 'rgba(125,211,252,0.9)');
-        ctx.lineWidth = inZone ? 3.2 : 2;
+        ctx.strokeStyle = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : '#ffffff');
+        ctx.lineWidth = 3;
+        ctx.shadowColor = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : '#38bdf8');
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.ellipse(lx, wY + 2, 19, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : '#7dd3fc');
+        ctx.lineWidth = inZone ? 3.5 : 2.5;
         ctx.beginPath();
         ctx.ellipse(lx, wY + 2, outerRx, outerRx * 0.36, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -736,12 +792,22 @@
     ctx.rotate(s.pitch);
 
     ctx.strokeStyle = state.hyperTimer > 0 ? '#fde047' : st.fx;
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 2;
+    ctx.shadowColor = state.hyperTimer > 0 ? '#fde047' : st.fx;
+    ctx.shadowBlur = 14;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 1, 25, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 1, 26, 7.5, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
+
+    // 진한 다크 아웃라인으로 배경과 분리
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
 
     const grad = ctx.createLinearGradient(-16, -7, 16, 7);
     grad.addColorStop(0, st.rim);
@@ -789,7 +855,13 @@
 
   el.stBtn0.onclick = () => { save.stageIdx = 0; persist(); refreshUI(); };
   el.stBtn1.onclick = () => { save.stageIdx = 1; persist(); refreshUI(); };
-  el.soundBtn.onclick = () => { save.sound = !save.sound; persist(); refreshUI(); };
+  el.soundBtn.onclick = () => {
+    save.sound = !save.sound;
+    persist();
+    refreshUI();
+    if (!save.sound) stopBgm();
+    else if (state.mode === 'playing' || state.mode === 'launch') startBgm();
+  };
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.onclick = () => {
