@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <div id="game-shell">
@@ -159,7 +159,14 @@
 
         <div class="tab-content" id="tab-stones">
           <div class="stone-grid" id="stoneGrid"></div>
-          <div class="stone-fx-desc" id="stoneFxDesc">스톤을 선택해 고유 이펙트를 장착하세요.</div>
+          <div class="char-detail-card" id="charDetailCard">
+            <div class="char-badge" id="charBadge">🪨</div>
+            <div class="char-info">
+              <div class="char-title"><span id="charName">꼬마 강돌이</span> <span class="lv-tag" id="charLv">Lv.1</span></div>
+              <div class="char-skill" id="stoneFxDesc">고유 능력: 기본 물수제비 보너스</div>
+            </div>
+            <button class="btn-buy-3d" id="upgradeCharBtn">🫧 <span id="costChar">40</span></button>
+          </div>
         </div>
 
         <div class="tab-content" id="tab-shop">
@@ -215,6 +222,6 @@
     </section>
   </div>
 
-  <script src="game.js?v=8"></script>
+  <script src="game.js?v=9"></script>
 </body>
 </html>
