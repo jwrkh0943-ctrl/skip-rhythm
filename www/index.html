@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#070d1a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Skip Rhythm — 물수제비 리듬 아케이드</title>
+  <title>Skip Rhythm — 스튜디오 에디션</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="game-shell">
@@ -22,17 +22,18 @@
     <header class="top-hud">
       <div class="hud-left">
         <div class="pill-stat pearl-pill" title="보유 진주">
-          <span class="pill-icon">🫧</span>
-          <span id="pearlCount" class="pill-val">0</span>
+          <span>🫧</span><span id="pearlCount">0</span>
+        </div>
+        <div class="pill-stat gem-pill" title="보유 다이아">
+          <span>💎</span><span id="gemCount">0</span>
         </div>
         <div class="pill-stat best-pill" title="최고 기록">
-          <span class="pill-icon">🏆</span>
-          <span id="bestScore" class="pill-val">0m</span>
+          <span>🏆</span><span id="bestScore">0m</span>
         </div>
       </div>
 
       <div class="hud-center">
-        <div class="stage-tag" id="stageName">🌅 아침 안개 호수</div>
+        <div class="stage-tag" id="stageName">STAGE 1 · 아침 안개 호수</div>
         <div class="boss-track">
           <div class="boss-track-fill" id="bossProgressFill"></div>
           <span class="boss-track-label" id="bossProgressLabel">보스까지 120m</span>
@@ -45,31 +46,44 @@
       </div>
     </header>
 
-    <!-- 인게임 실시간 스코어 & 피버 게이지 -->
+    <!-- 인게임 스코어 -->
     <div class="ingame-score" id="ingameScoreWrap" hidden>
       <div class="dist-readout"><span id="distVal">0</span><small>m</small></div>
       <div class="combo-row">
         <div class="combo-badge" id="comboBadge" hidden><span id="comboVal">0</span>x COMBO</div>
         <div class="fever-pill" id="feverBanner" hidden>🔥 FEVER 2X</div>
       </div>
-      <div class="tap-guide-chip" id="tapGuideChip">수면 위 빛의 원이 겹칠 때 탭!</div>
+      <div class="tap-guide-chip" id="tapGuideChip">수면 위 노란 원이 겹칠 때 탭!</div>
     </div>
 
-    <!-- 보스전 체력 바 -->
+    <!-- 보스 HP -->
     <div class="boss-hp-wrap" id="bossHpWrap" hidden>
       <div class="boss-hp-top">
-        <span class="boss-hp-title" id="bossHpTitle">🐉 고대 수룡</span>
-        <span class="boss-hp-cnt" id="bossHpCnt">3 / 3</span>
+        <span id="bossHpTitle">🐉 고대 수룡</span>
+        <span id="bossHpCnt">3 / 3</span>
       </div>
       <div class="boss-hp-bar">
         <div class="boss-hp-fill" id="bossHpFill"></div>
       </div>
     </div>
 
-    <!-- 판정 팝업 -->
+    <!-- 인게임 액티브 스킬 버튼 -->
+    <div class="skill-dock" id="skillDock" hidden>
+      <button class="skill-btn" id="skillHyperBtn">
+        <span class="sk-ico">⚡</span>
+        <span class="sk-name">하이퍼 스핀</span>
+        <span class="sk-cnt" id="cntHyper">1</span>
+      </button>
+      <button class="skill-btn meteor" id="skillMeteorBtn">
+        <span class="sk-ico">🔥</span>
+        <span class="sk-name">메테오 타격</span>
+        <span class="sk-cnt" id="cntMeteor">1</span>
+      </button>
+    </div>
+
     <div class="judge-layer" id="judgeLayer"></div>
 
-    <!-- 투척 파워 게이지 (런칭 대기 중) -->
+    <!-- 투척 파워 게이지 -->
     <div class="launch-wrap" id="launchWrap" hidden>
       <div class="launch-title">✨ 중앙 골드 존에 맞춰 탭해서 던지기!</div>
       <div class="power-bar-outer">
@@ -78,26 +92,29 @@
       </div>
     </div>
 
-    <!-- 로비 (타이틀 & 상점) -->
+    <!-- 로비 -->
     <section class="lobby-overlay" id="lobbyOverlay">
       <div class="lobby-hero">
-        <div class="hero-badge">WATER SKIPPING ARCADE</div>
+        <div class="hero-badge">STUDIO ARCADE EDITION</div>
         <h1 class="game-logo">SKIP<br /><span>RHYTHM</span></h1>
-        <p class="hero-sub">착지 타이밍에 맞춰 터지는 스핀과 전설 스톤 이펙트</p>
+        <div class="stage-selector">
+          <button class="stage-chip active" id="stBtn0">🌅 Stage 1 · 안개 호수</button>
+          <button class="stage-chip" id="stBtn1">🌇 Stage 2 · 황금 협곡</button>
+        </div>
       </div>
 
       <div class="lobby-actions">
         <button class="btn-play-3d" id="playBtn">
-          <span class="play-tri">▶</span> 던지기 시작
+          <span>▶</span> 출격하기
         </button>
       </div>
 
-      <!-- 하단 3탭 카드 패널 -->
       <div class="lobby-panel">
         <div class="panel-tabs">
-          <button class="tab-btn active" data-tab="upgrade">⚡ 업그레이드</button>
-          <button class="tab-btn" data-tab="stones">💎 전설 스톤</button>
-          <button class="tab-btn" data-tab="guide">🎯 플레이 방법</button>
+          <button class="tab-btn active" data-tab="upgrade">⚡ 강화</button>
+          <button class="tab-btn" data-tab="gacha">🎁 스톤 뽑기</button>
+          <button class="tab-btn" data-tab="stones">💎 스톤함</button>
+          <button class="tab-btn" data-tab="shop">🛒 스킬샵</button>
         </div>
 
         <div class="tab-content active" id="tab-upgrade">
@@ -106,7 +123,7 @@
               <div class="upg-icon">💪</div>
               <div class="upg-info">
                 <div class="upg-name">투척 파워 <span class="lv-tag" id="lvPower">Lv.1</span></div>
-                <div class="upg-desc">초기 비거리와 속도 증가</div>
+                <div class="upg-desc">초기 비거리·돌파력 증가</div>
               </div>
               <button class="btn-buy-3d" id="buyPower">🫧 <span id="costPower">25</span></button>
             </div>
@@ -114,7 +131,7 @@
               <div class="upg-icon">🌀</div>
               <div class="upg-info">
                 <div class="upg-name">스핀 유지력 <span class="lv-tag" id="lvSpin">Lv.1</span></div>
-                <div class="upg-desc">수면 반발력·PERFECT 범위 확대</div>
+                <div class="upg-desc">수면 반발력·PERFECT 판정 확대</div>
               </div>
               <button class="btn-buy-3d" id="buySpin">🫧 <span id="costSpin">30</span></button>
             </div>
@@ -129,18 +146,53 @@
           </div>
         </div>
 
-        <div class="tab-content" id="tab-stones">
-          <div class="stone-grid" id="stoneGrid"></div>
-          <div class="stone-fx-desc" id="stoneFxDesc">선택한 스톤의 고유 궤적과 폭발 이펙트가 적용됩니다.</div>
-        </div>
-
-        <div class="tab-content" id="tab-guide">
-          <div class="guide-box">
-            <div>1️⃣ <b>파워 런칭:</b> 게이지가 중앙 골드 존을 지날 때 탭하면 초고속으로 날아갑니다.</div>
-            <div>2️⃣ <b>수면 타겟 링:</b> 돌이 물에 닿기 직전, <b>수면 위 착지점의 큰 원이 작은 원과 딱 겹칠 때</b> 화면 아무 곳이나 탭하세요!</div>
-            <div>3️⃣ <b>황금 링 & 보스:</b> 공중 황금 링을 통과하면 가속+진주가 터지고, 120m마다 등장하는 보스를 PERFECT 타격으로 격파하세요!</div>
+        <div class="tab-content" id="tab-gacha">
+          <div class="gacha-box">
+            <div class="gacha-chest">🎁</div>
+            <div class="gacha-info">
+              <div class="gacha-title">전설 스톤 미스터리 상자</div>
+              <div class="gacha-sub">화염·번개·은하수·황금용 스톤 획득 또는 레벨업!</div>
+            </div>
+            <button class="btn-gem-3d" id="drawGachaBtn">💎 30 뽑기</button>
           </div>
         </div>
+
+        <div class="tab-content" id="tab-stones">
+          <div class="stone-grid" id="stoneGrid"></div>
+          <div class="stone-fx-desc" id="stoneFxDesc">스톤을 선택해 고유 이펙트를 장착하세요.</div>
+        </div>
+
+        <div class="tab-content" id="tab-shop">
+          <div class="upgrade-grid">
+            <div class="upg-card">
+              <div class="upg-icon">⚡</div>
+              <div class="upg-info">
+                <div class="upg-name">하이퍼 스핀 충전 <span class="lv-tag" id="shopHyperCnt">보유 1</span></div>
+                <div class="upg-desc">3.5초간 자동 PERFECT + 초고속 질주</div>
+              </div>
+              <button class="btn-gem-3d small" id="buyHyperBtn">💎 15</button>
+            </div>
+            <div class="upg-card">
+              <div class="upg-icon">🔥</div>
+              <div class="upg-info">
+                <div class="upg-name">메테오 타격 충전 <span class="lv-tag" id="shopMeteorCnt">보유 1</span></div>
+                <div class="upg-desc">보스 즉시 2타격 + 진주 보너스</div>
+              </div>
+              <button class="btn-gem-3d small" id="buyMeteorBtn">💎 20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 뽑기 결과 모달 -->
+    <section class="result-overlay" id="gachaModal" hidden>
+      <div class="result-card gacha-card">
+        <div class="result-ribbon" id="gachaGrade">LEGENDARY</div>
+        <div class="gacha-result-icon" id="gachaIcon">🐉</div>
+        <h2 class="gacha-result-name" id="gachaName">황금용 스톤</h2>
+        <p class="gacha-result-desc" id="gachaDesc">황금 용오라 + 진주 2배 효과!</p>
+        <button class="btn-play-3d small" id="closeGachaBtn">확인</button>
       </div>
     </section>
 
@@ -151,27 +203,18 @@
         <h2 class="result-dist"><span id="resDist">0</span>m</h2>
         <div class="result-new" id="resNewBest" hidden>🎉 NEW BEST RECORD!</div>
         <div class="result-stats">
-          <div class="res-box">
-            <span>최대 콤보</span>
-            <strong id="resCombo">0x</strong>
-          </div>
-          <div class="res-box">
-            <span>물수제비</span>
-            <strong id="resSkips">0회</strong>
-          </div>
-          <div class="res-box highlight">
-            <span>획득 진주</span>
-            <strong id="resPearls">+0 🫧</strong>
-          </div>
+          <div class="res-box"><span>최대 콤보</span><strong id="resCombo">0x</strong></div>
+          <div class="res-box"><span>획득 진주</span><strong id="resPearls">+0 🫧</strong></div>
+          <div class="res-box highlight"><span>획득 다이아</span><strong id="resGems">+0 💎</strong></div>
         </div>
         <div class="result-btns">
           <button class="btn-secondary-3d" id="toLobbyBtn">🏠 로비로</button>
-          <button class="btn-play-3d small" id="retryBtn">▶ 다시 던지기</button>
+          <button class="btn-play-3d small" id="retryBtn">▶ 다시 출격</button>
         </div>
       </div>
     </section>
   </div>
 
-  <script src="game.js?v=6"></script>
+  <script src="game.js?v=7"></script>
 </body>
 </html>
