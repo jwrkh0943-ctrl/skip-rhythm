@@ -1,1234 +1,843 @@
 (() => {
+  'use strict';
+
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
+  let W = 800, H = 600, DPR = 1;
 
-  const STORAGE_KEY = 'skip_rhythm_v15_mineral';
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
-  // 실제 돌·광물 이름 15종 + 광물 특징을 살린 귀여운 카툰 캐릭터
+  // 고화질 스프라이트 로드
+  const SPRITES = {};
+  ['basalt', 'emerald', 'amethyst', 'meteor', 'rose', 'pet_droplet'].forEach(k => {
+    const img = new Image();
+    img.src = `assets/chars/${k}.png?v=20`;
+    SPRITES[k] = img;
+  });
+
+  // 15종 광물 요정 도감 (고유 스킬 & 고화질 스프라이트 매핑)
   const STONES = [
-    // COMMON (3)
-    { id: 'basalt', name: '현무암', grade: 'COMMON', ico: '🪨', desc: '온천 수건 쓴 구멍 송송 돌 · 기본 진주 +10%', color: '#475569', rim: '#94a3b8', fx: '#38bdf8', bonus: 1.1 },
-    { id: 'granite', name: '화강암', grade: 'COMMON', ico: '🤍', desc: '알록달록 점박이 돌 · 스핀 안정성 +10%', color: '#e2e8f0', rim: '#ffffff', fx: '#94a3b8', bonus: 1.12 },
-    { id: 'bluestone', name: '청석', grade: 'COMMON', ico: '🔵', desc: '맑은 강가 파란 조약돌 · 물 위 반발력 +8%', color: '#38bdf8', rim: '#bae6fd', fx: '#0ea5e9', bonus: 1.15 },
-    // RARE (3)
-    { id: 'jade', name: '백옥', grade: 'RARE', ico: '💚', desc: '매화 꽃 달린 뽀얀 비취옥 · 수면 감속 20% 완화', color: '#86efac', rim: '#dcfce7', fx: '#4ade80', bonus: 1.3 },
-    { id: 'obsidian', name: '흑요석', grade: 'RARE', ico: '🖤', desc: '닌자 머리띠 두른 시크 유리돌 · 콤보 점수 +25%', color: '#1e293b', rim: '#64748b', fx: '#f43f5e', bonus: 1.35 },
-    { id: 'hematite', name: '적철석', grade: 'RARE', ico: '❤️', desc: '날개 달린 붉은 쇠돌 · PERFECT 가속 +15%', color: '#ef4444', rim: '#fca5a5', fx: '#fb923c', bonus: 1.4 },
-    // EPIC (3)
-    { id: 'amber', name: '호박석', grade: 'EPIC', ico: '🍯', desc: '네잎클로버 품은 꿀빛 보석 · 별 진주 +40%', color: '#f59e0b', rim: '#fef08a', fx: '#fbbf24', bonus: 1.55 },
-    { id: 'amethyst', name: '자수정', grade: 'EPIC', ico: '💜', desc: '수정 뿔이 뾰족 자란 보라 돌 · 별 자석 +35%', color: '#a855f7', rim: '#e9d5ff', fx: '#c084fc', bonus: 1.65 },
-    { id: 'lapis', name: '청금석', grade: 'EPIC', ico: '💙', desc: '금빛 별가루 박힌 밤하늘 돌 · 순풍 가속 +30%', color: '#2563eb', rim: '#93c5fd', fx: '#fde047', bonus: 1.7 },
-    // UNIQUE (3)
-    { id: 'rosequartz', name: '로즈쿼츠', grade: 'UNIQUE', ico: '🌸', desc: '하트 핀 꽂은 장미수정 · 피버 지속 +2초', color: '#f472b6', rim: '#fbcfe8', fx: '#ec4899', bonus: 1.85 },
-    { id: 'opal', name: '오팔', grade: 'UNIQUE', ico: '🌈', desc: '무지갯빛 영롱한 오팔 · GREAT도 속도 감소 없음', color: '#67e8f9', rim: '#fdf4ff', fx: '#f472b6', bonus: 1.9 },
-    { id: 'topaz', name: '토파즈', grade: 'UNIQUE', ico: '💛', desc: '황금빛 태양 보석 · 왕별 획득 시 💎+1', color: '#eab308', rim: '#fef9c3', fx: '#fde047', bonus: 1.95 },
-    // LEGENDARY (3)
-    { id: 'emerald', name: '에메랄드', grade: 'LEGENDARY', ico: '❇️', desc: '황금 월계관 쓴 보석왕 · 진주 2.2배 + 슈퍼점프 강화', color: '#10b981', rim: '#a7f3d0', fx: '#34d399', bonus: 2.2 },
-    { id: 'moonstone', name: '문스톤', grade: 'LEGENDARY', ico: '🌙', desc: '초승달 품은 월장석 · 4콤보마다 자동 피버!', color: '#818cf8', rim: '#e0e7ff', fx: '#a5b4fc', bonus: 2.35 },
-    { id: 'meteorite', name: '운석', grade: 'LEGENDARY', ico: '☄️', desc: '토성 링 두른 우주 별똥별 · 모든 스탯 & 점수 +35%!', color: '#4c1d95', rim: '#f472b6', fx: '#fde047', bonus: 2.5 }
+    { id: 'basalt', name: '현무암', tier: 'COMMON', sprite: 'basalt', hue: 0, trail: '#94a3b8', skillDesc: '기본 밸런스형', powerBonus: 0, skillType: 'none' },
+    { id: 'granite', name: '화강암', tier: 'COMMON', sprite: 'basalt', hue: 30, trail: '#cbd5e1', skillDesc: '시작 속도 +8%', powerBonus: 1, skillType: 'speed' },
+    { id: 'bluestone', name: '청석', tier: 'COMMON', sprite: 'basalt', hue: 195, trail: '#38bdf8', skillDesc: '점프력 +5%', powerBonus: 1, skillType: 'jump' },
+    { id: 'jade', name: '백옥', tier: 'RARE', sprite: 'rose', hue: 140, trail: '#a7f3d0', skillDesc: '진주 보너스 +20%', powerBonus: 2, skillType: 'pearl' },
+    { id: 'obsidian', name: '흑요석', tier: 'RARE', sprite: 'amethyst', hue: 240, trail: '#6366f1', skillDesc: '슬램 파워 +20%', powerBonus: 2, skillType: 'slam' },
+    { id: 'hematite', name: '적철석', tier: 'RARE', sprite: 'meteor', hue: -20, trail: '#f87171', skillDesc: '콤보 점수 +15%', powerBonus: 2, skillType: 'combo' },
+    { id: 'amber', name: '호박석', tier: 'RARE', sprite: 'emerald', hue: -80, trail: '#fbbf24', skillDesc: '별 자석 소형', powerBonus: 3, skillType: 'magnet' },
+    { id: 'amethyst', name: '자수정', tier: 'EPIC', sprite: 'amethyst', hue: 0, trail: '#c084fc', skillDesc: '장애물 1회 방어 쉴드!', powerBonus: 4, skillType: 'shield' },
+    { id: 'lapis', name: '청금석', tier: 'EPIC', sprite: 'amethyst', hue: -40, trail: '#60a5fa', skillDesc: '피버 충전 +25%', powerBonus: 4, skillType: 'fever' },
+    { id: 'rosequartz', name: '로즈쿼츠', tier: 'EPIC', sprite: 'rose', hue: 0, trail: '#f472b6', skillDesc: '강력한 하트 별 자석!', powerBonus: 4, skillType: 'magnet' },
+    { id: 'opal', name: '오팔', tier: 'UNIQUE', sprite: 'rose', hue: 180, trail: '#2dd4bf', skillDesc: '진주 +50% & 별 자석', powerBonus: 5, skillType: 'magnet_pearl' },
+    { id: 'topaz', name: '토파즈', tier: 'UNIQUE', sprite: 'emerald', hue: -100, trail: '#facc15', skillDesc: '슬램 가속 +40%', powerBonus: 5, skillType: 'slam' },
+    { id: 'emerald', name: '에메랄드', tier: 'UNIQUE', sprite: 'emerald', hue: 0, trail: '#34d399', skillDesc: '진주 2배 축복!', powerBonus: 6, skillType: 'pearl2x' },
+    { id: 'moonstone', name: '문스톤', tier: 'LEGENDARY', sprite: 'amethyst', hue: 160, trail: '#e0f2fe', skillDesc: '쉴드 + 별 자석 + 점수 1.5배', powerBonus: 8, skillType: 'legend' },
+    { id: 'meteor', name: '운석 기사', tier: 'LEGENDARY', sprite: 'meteor', hue: 0, trail: '#fb7185', skillDesc: '피버 2배 & 불꽃 질주!', powerBonus: 10, skillType: 'legend_fire' }
   ];
 
-  // 쿠키런·윈드런너 스타일 펫 4종
   const PETS = [
-    { id: 'drop', name: '방울이', ico: '💧', cost: 0, desc: '8초마다 진주 +3🫧 자동 생성', color: '#38bdf8' },
-    { id: 'frog', name: '개굴이', ico: '🐸', cost: 25, desc: '주변 별 코인 자동 자석 +40%', color: '#4ade80' },
-    { id: 'chick', name: '삐약이', ico: '🐥', cost: 40, desc: '물에 빠질 때 1회 자동 구출 점프!', color: '#fde047' },
-    { id: 'star', name: '별똥이', ico: '🌟', cost: 60, desc: '자석 + 모든 진주·점수 +25%', color: '#f472b6' }
+    { id: 'droplet', name: '방울이', ico: '💧', sprite: 'pet_droplet', cost: 0, desc: '진주 +10% 기본 단짝' },
+    { id: 'frog', name: '개굴이', ico: '🐸', sprite: 'pet_droplet', cost: 120, desc: '장애물 1회 무료 구출!' },
+    { id: 'chick', name: '삐약이', ico: '🐥', sprite: 'pet_droplet', cost: 250, desc: '주변 별 코인 자동 흡수!' },
+    { id: 'starlet', name: '별똥이', ico: '🌟', sprite: 'pet_droplet', cost: 35, gem: true, desc: '다이아 생성 + 피버 +30%!' }
   ];
 
   const STAGES = [
-    { name: '구간 1 · 파스텔 호수', skyTop: '#7dd3fc', skyBot: '#fef3c7', hill1: '#60a5fa', hill2: '#34d399', waterTop: '#0ea5e9', waterBot: '#0369a1' },
-    { name: '구간 2 · 노을 강변', skyTop: '#f472b6', skyBot: '#fde68a', hill1: '#c084fc', hill2: '#fb923c', waterTop: '#6366f1', waterBot: '#312e81' }
+    { name: '구간 1 · 에메랄드 호수', skyA: '#0284c7', skyB: '#7dd3fc', skyC: '#fef3c7', waterA: '#38bdf8', waterB: '#0369a1' },
+    { name: '구간 2 · 트와일라잇 강변', skyA: '#4338ca', skyB: '#ec4899', skyC: '#fed7aa', waterA: '#818cf8', waterB: '#312e81' }
   ];
 
-  let save = loadSave();
-  function loadSave() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return {
-        pearls: raw.pearls ?? 120,
-        gems: raw.gems ?? 50,
-        best: raw.best ?? 0,
-        bestPoints: raw.bestPoints ?? 0,
-        powerLv: raw.powerLv ?? 1,
-        spinLv: raw.spinLv ?? 1,
-        pearlLv: raw.pearlLv ?? 1,
-        unlocked: raw.unlocked ?? ['basalt'],
-        stoneLv: raw.stoneLv ?? { basalt: 1 },
-        selectedStone: raw.selectedStone ?? 'basalt',
-        unlockedPets: raw.unlockedPets ?? ['drop'],
-        selectedPet: raw.selectedPet ?? 'drop',
-        stageIdx: raw.stageIdx ?? 0,
-        hyperCnt: raw.hyperCnt ?? 2,
-        meteorCnt: raw.meteorCnt ?? 2,
-        sound: raw.sound ?? true
-      };
-    } catch {
-      return {
-        pearls: 120, gems: 50, best: 0, bestPoints: 0, powerLv: 1, spinLv: 1, pearlLv: 1,
-        unlocked: ['basalt'], stoneLv: { basalt: 1 }, selectedStone: 'basalt',
-        unlockedPets: ['drop'], selectedPet: 'drop',
-        stageIdx: 0, hyperCnt: 2, meteorCnt: 2, sound: true
-      };
-    }
-  }
-  function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch {} }
-
-  const el = {
-    pearlCount: document.getElementById('pearlCount'),
-    gemCount: document.getElementById('gemCount'),
-    bestScore: document.getElementById('bestScore'),
-    stageName: document.getElementById('stageName'),
-    bossProgressFill: document.getElementById('bossProgressFill'),
-    bossProgressLabel: document.getElementById('bossProgressLabel'),
-    soundBtn: document.getElementById('soundBtn'),
-    lobbyOverlay: document.getElementById('lobbyOverlay'),
-    playBtn: document.getElementById('playBtn'),
-    lobbyCharName: document.getElementById('lobbyCharName'),
-    lobbyCharLv: document.getElementById('lobbyCharLv'),
-    lobbyPetBadge: document.getElementById('lobbyPetBadge'),
-    lobbyDrawer: document.getElementById('lobbyDrawer'),
-    drawerTitle: document.getElementById('drawerTitle'),
-    closeDrawerBtn: document.getElementById('closeDrawerBtn'),
-    stBtn0: document.getElementById('stBtn0'),
-    stBtn1: document.getElementById('stBtn1'),
-    launchWrap: document.getElementById('launchWrap'),
-    powerNeedle: document.getElementById('powerNeedle'),
-    ingameScoreWrap: document.getElementById('ingameScoreWrap'),
-    distVal: document.getElementById('distVal'),
-    comboBadge: document.getElementById('comboBadge'),
-    comboVal: document.getElementById('comboVal'),
-    feverBanner: document.getElementById('feverBanner'),
-    tapGuideChip: document.getElementById('tapGuideChip'),
-    skillDock: document.getElementById('skillDock'),
-    skillHyperBtn: document.getElementById('skillHyperBtn'),
-    skillMeteorBtn: document.getElementById('skillMeteorBtn'),
-    cntHyper: document.getElementById('cntHyper'),
-    cntMeteor: document.getElementById('cntMeteor'),
-    judgeLayer: document.getElementById('judgeLayer'),
-    reviveModal: document.getElementById('reviveModal'),
-    reviveDist: document.getElementById('reviveDist'),
-    reviveHint: document.getElementById('reviveHint'),
-    skipReviveBtn: document.getElementById('skipReviveBtn'),
-    doReviveBtn: document.getElementById('doReviveBtn'),
-    resultOverlay: document.getElementById('resultOverlay'),
-    resDist: document.getElementById('resDist'),
-    resNewBest: document.getElementById('resNewBest'),
-    resPoints: document.getElementById('resPoints'),
-    resCombo: document.getElementById('resCombo'),
-    rankList: document.getElementById('rankList'),
-    resPearls: document.getElementById('resPearls'),
-    resGems: document.getElementById('resGems'),
-    toLobbyBtn: document.getElementById('toLobbyBtn'),
-    retryBtn: document.getElementById('retryBtn'),
-    lvPower: document.getElementById('lvPower'),
-    lvSpin: document.getElementById('lvSpin'),
-    lvPearl: document.getElementById('lvPearl'),
-    costPower: document.getElementById('costPower'),
-    costSpin: document.getElementById('costSpin'),
-    costPearl: document.getElementById('costPearl'),
-    buyPower: document.getElementById('buyPower'),
-    buySpin: document.getElementById('buySpin'),
-    buyPearl: document.getElementById('buyPearl'),
-    drawGachaBtn: document.getElementById('drawGachaBtn'),
-    gachaModal: document.getElementById('gachaModal'),
-    gachaGrade: document.getElementById('gachaGrade'),
-    gachaIcon: document.getElementById('gachaIcon'),
-    gachaName: document.getElementById('gachaName'),
-    gachaDesc: document.getElementById('gachaDesc'),
-    closeGachaBtn: document.getElementById('closeGachaBtn'),
-    stoneGrid: document.getElementById('stoneGrid'),
-    petGrid: document.getElementById('petGrid'),
-    charBadge: document.getElementById('charBadge'),
-    charName: document.getElementById('charName'),
-    charGrade: document.getElementById('charGrade'),
-    charLv: document.getElementById('charLv'),
-    costChar: document.getElementById('costChar'),
-    upgradeCharBtn: document.getElementById('upgradeCharBtn'),
-    stoneFxDesc: document.getElementById('stoneFxDesc'),
-    shopHyperCnt: document.getElementById('shopHyperCnt'),
-    shopMeteorCnt: document.getElementById('shopMeteorCnt'),
-    buyHyperBtn: document.getElementById('buyHyperBtn'),
-    buyMeteorBtn: document.getElementById('buyMeteorBtn')
+  // 세이브 데이터
+  const DEFAULT_SAVE = {
+    pearls: 120, gems: 50, bestDist: 0, bestPt: 0,
+    powerLv: 1, spinLv: 1, pearlLv: 1,
+    unlockedStones: ['basalt'], stoneLv: { basalt: 1 }, selectedStone: 'basalt',
+    unlockedPets: ['droplet'], selectedPet: 'droplet',
+    stageIdx: 0, hyperCount: 1, meteorCount: 1, starterClaimed: false,
+    ranks: [
+      { name: '운석 마스터', pt: 4850 },
+      { name: '에메랄드 요정', pt: 3200 },
+      { name: '자수정 마법사', pt: 1850 }
+    ]
   };
+  let save = Object.assign({}, DEFAULT_SAVE, JSON.parse(localStorage.getItem('skipRhythm_v20') || '{}'));
+  function persist() { localStorage.setItem('skipRhythm_v20', JSON.stringify(save)); }
 
+  // 사운드 (CC0 BGM + Web Audio 효과음)
+  let muted = false;
+  const bgmAudio = new Audio('assets/bgm_cheerful.mp3');
+  bgmAudio.loop = true; bgmAudio.volume = 0.25;
   let audioCtx = null;
-  function ensureAudio() {
-    if (!save.sound) return;
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  function playTone(freq, dur = 0.1, type = 'sine', vol = 0.14, slide = 0) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
   }
-  function playTone(freq, dur, type = 'sine', vol = 0.12, slide = 0) {
-    if (!save.sound || !audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(50, freq + slide), now + dur);
-    g.gain.setValueAtTime(vol, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + dur);
-  }
-  function playSkipSfx(q) {
-    if (q === 'perfect') {
-      playTone(660, 0.1, 'triangle', 0.16, 260);
-      setTimeout(() => playTone(990, 0.14, 'sine', 0.12, 180), 40);
-    } else if (q === 'great') {
-      playTone(520, 0.1, 'triangle', 0.13, 140);
-    } else {
-      playTone(230, 0.09, 'sine', 0.1, -60);
-    }
-  }
+  function ensureBgm() { if (!muted && bgmAudio.paused) bgmAudio.play().catch(() => {}); }
 
-  const bgmAudio = document.getElementById('bgmAudio');
-  function startBgm() {
-    if (!save.sound || !bgmAudio) return;
-    bgmAudio.volume = 0.42;
-    bgmAudio.playbackRate = state.feverTimer > 0 ? 1.12 : 1.0;
-    bgmAudio.play().catch(() => {});
-  }
-  function stopBgm() { if (bgmAudio) bgmAudio.pause(); }
-
-  let W = 0, H = 0, dpr = 1;
-  const GRAVITY = 420;
-
-  const state = {
-    mode: 'lobby',
-    camX: 0, camZoom: 1, zoomPunch: 0, time: 0, shake: 0, hitStop: 0,
-    gaugePos: 0, gaugeDir: 1,
-    dist: 0, skips: 0, combo: 0, maxCombo: 0, ringsHit: 0, runPearls: 0, runGems: 0,
-    feverTimer: 0, hyperTimer: 0, pendingQuality: null,
-    faceState: 'normal', faceTimer: 0, sinkTimer: 0,
-    petTimer: 0, petSavedUsed: false, revivedUsed: false,
-    airJumps: 0, nextGateDist: 150,
-    stone: { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, spinPhase: 0, spinSpeed: 18 },
-    trail: [], ripples: [], drops: [], fxParts: [], rings: [],
-    obstacles: [], lilypads: [], winds: [], bubbles: [], gates: [],
-    lastRingX: 0, lastObsX: 0, lastLilyX: 0, lastWindX: 0
+  // DOM 참조
+  const el = {
+    pearlVal: document.getElementById('pearlVal'), gemVal: document.getElementById('gemVal'),
+    bestVal: document.getElementById('bestVal'), stageTag: document.getElementById('stageTag'),
+    feverBarFill: document.getElementById('feverBarFill'), feverBarTxt: document.getElementById('feverBarTxt'),
+    muteBtn: document.getElementById('muteBtn'), ingameHud: document.getElementById('ingameHud'),
+    ptVal: document.getElementById('ptVal'), distVal: document.getElementById('distVal'),
+    comboBadge: document.getElementById('comboBadge'), skillHudPill: document.getElementById('skillHudPill'),
+    countdownBanner: document.getElementById('countdownBanner'), tapGuideChip: document.getElementById('tapGuideChip'),
+    ingameSkills: document.getElementById('ingameSkills'),
+    skillHyperBtn: document.getElementById('skillHyperBtn'), skillMeteorBtn: document.getElementById('skillMeteorBtn'),
+    skillHyperCnt: document.getElementById('skillHyperCnt'), skillMeteorCnt: document.getElementById('skillMeteorCnt'),
+    lobbyOverlay: document.getElementById('lobbyOverlay'), lobbyDrawer: document.getElementById('lobbyDrawer'),
+    drawerTitle: document.getElementById('drawerTitle'), closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+    lobbyCharName: document.getElementById('lobbyCharName'), lobbyCharLv: document.getElementById('lobbyCharLv'),
+    lobbyPetBadge: document.getElementById('lobbyPetBadge'),
+    stBtn0: document.getElementById('stBtn0'), stBtn1: document.getElementById('stBtn1'),
+    upgPowerBtn: document.getElementById('upgPowerBtn'), upgSpinBtn: document.getElementById('upgSpinBtn'),
+    upgPearlBtn: document.getElementById('upgPearlBtn'), powerCostTxt: document.getElementById('powerCostTxt'),
+    spinCostTxt: document.getElementById('spinCostTxt'), pearlCostTxt: document.getElementById('pearlCostTxt'),
+    gachaBtn: document.getElementById('gachaBtn'), stoneList: document.getElementById('stoneList'),
+    petList: document.getElementById('petList'), rankList: document.getElementById('rankList'),
+    buyStarterPackBtn: document.getElementById('buyStarterPackBtn'),
+    buyHyperBtn: document.getElementById('buyHyperBtn'), buyMeteorBtn: document.getElementById('buyMeteorBtn'),
+    playBtn: document.getElementById('playBtn'),
+    gachaModal: document.getElementById('gachaModal'), gachaTierBadge: document.getElementById('gachaTierBadge'),
+    gachaRevealImg: document.getElementById('gachaRevealImg'), gachaRevealName: document.getElementById('gachaRevealName'),
+    gachaRevealDesc: document.getElementById('gachaRevealDesc'), closeGachaModalBtn: document.getElementById('closeGachaModalBtn'),
+    reviveModal: document.getElementById('reviveModal'), reviveYesBtn: document.getElementById('reviveYesBtn'),
+    reviveNoBtn: document.getElementById('reviveNoBtn'),
+    resultModal: document.getElementById('resultModal'), resBadge: document.getElementById('resBadge'),
+    resPt: document.getElementById('resPt'), resSub: document.getElementById('resSub'),
+    resPearls: document.getElementById('resPearls'), resGems: document.getElementById('resGems'),
+    retryBtn: document.getElementById('retryBtn'), toLobbyBtn: document.getElementById('toLobbyBtn')
   };
 
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
+  const curStone = () => STONES.find(s => s.id === save.selectedStone) || STONES[0];
+  const curPet = () => PETS.find(p => p.id === save.selectedPet) || PETS[0];
+  const waterY = () => Math.round(H * 0.68);
 
-  const waterY = () => H * 0.68;
-  const curStone = () => STONES.find(x => x.id === save.selectedStone) || STONES[0];
-  const curPet = () => PETS.find(x => x.id === save.selectedPet) || PETS[0];
-  const curStage = () => STAGES[save.stageIdx] || STAGES[0];
+  // 게임 상태
+  const state = {
+    mode: 'lobby', // lobby | countdown | playing | bonus | sinking | gameover
+    time: 0, camX: 0, shake: 0, hitStop: 0,
+    countdownTimer: 0, guideTimer: 0,
+    dist: 0, pt: 0, combo: 0, maxCombo: 0,
+    runPearls: 0, runGems: 0,
+    fever: 0, feverActive: 0, bonusTimer: 0, nextBonusDist: 150,
+    hyperTimer: 0, shieldReady: false, petSavedUsed: false, revivedUsed: false,
+    airJumps: 0, isHolding: false, isDiving: false,
+    squashX: 1, squashY: 1,
+    stone: { x: 140, y: 200, vx: 0, vy: 0, rot: 0 },
+    stars: [], obstacles: [], lilypads: [], particles: [], popups: [], ripples: [],
+    lastSpawnX: 300
+  };
 
   function refreshUI() {
-    el.pearlCount.textContent = save.pearls.toLocaleString();
-    el.gemCount.textContent = save.gems.toLocaleString();
-    el.bestScore.textContent = `${Math.floor(save.best)}m`;
-    el.stageName.textContent = curStage().name;
-    el.soundBtn.textContent = save.sound ? '🔊' : '🔇';
-
+    el.pearlVal.textContent = save.pearls;
+    el.gemVal.textContent = save.gems;
+    el.bestVal.textContent = `${Math.floor(save.bestDist)}m`;
+    el.stageTag.textContent = STAGES[save.stageIdx].name;
+    el.lobbyCharName.textContent = curStone().name;
+    el.lobbyCharLv.textContent = `Lv.${save.stoneLv[curStone().id] || 1}`;
+    el.lobbyPetBadge.textContent = `${curPet().ico} ${curPet().name}`;
+    el.skillHyperCnt.textContent = `x${save.hyperCount}`;
+    el.skillMeteorCnt.textContent = `x${save.meteorCount}`;
     el.stBtn0.classList.toggle('active', save.stageIdx === 0);
     el.stBtn1.classList.toggle('active', save.stageIdx === 1);
 
-    const cPower = Math.floor(25 * Math.pow(1.45, save.powerLv - 1));
-    const cSpin = Math.floor(30 * Math.pow(1.45, save.spinLv - 1));
-    const cPearl = Math.floor(35 * Math.pow(1.5, save.pearlLv - 1));
-
-    el.lvPower.textContent = `Lv.${save.powerLv}`;
-    el.lvSpin.textContent = `Lv.${save.spinLv}`;
-    el.lvPearl.textContent = `Lv.${save.pearlLv}`;
-    el.costPower.textContent = cPower;
-    el.costSpin.textContent = cSpin;
-    el.costPearl.textContent = cPearl;
-
-    el.buyPower.disabled = save.pearls < cPower;
-    el.buySpin.disabled = save.pearls < cSpin;
-    el.buyPearl.disabled = save.pearls < cPearl;
-    el.drawGachaBtn.disabled = save.gems < 30;
-
-    el.cntHyper.textContent = save.hyperCnt;
-    el.cntMeteor.textContent = save.meteorCnt;
-    el.shopHyperCnt.textContent = `보유 ${save.hyperCnt}`;
-    el.shopMeteorCnt.textContent = `보유 ${save.meteorCnt}`;
-    el.skillHyperBtn.disabled = save.hyperCnt <= 0 || state.hyperTimer > 0;
-    el.skillMeteorBtn.disabled = save.meteorCnt <= 0;
+    const pCost = 20 + save.powerLv * 25;
+    const sCost = 20 + save.spinLv * 25;
+    const gCost = 30 + save.pearlLv * 30;
+    el.powerCostTxt.textContent = `Lv.${save.powerLv}`;
+    el.spinCostTxt.textContent = `Lv.${save.spinLv}`;
+    el.pearlCostTxt.textContent = `Lv.${save.pearlLv}`;
+    el.upgPowerBtn.textContent = `🫧 ${pCost}`; el.upgPowerBtn.disabled = save.pearls < pCost;
+    el.upgSpinBtn.textContent = `🫧 ${sCost}`; el.upgSpinBtn.disabled = save.pearls < sCost;
+    el.upgPearlBtn.textContent = `🫧 ${gCost}`; el.upgPearlBtn.disabled = save.pearls < gCost;
+    el.gachaBtn.disabled = save.gems < 30;
     el.buyHyperBtn.disabled = save.gems < 15;
     el.buyMeteorBtn.disabled = save.gems < 20;
-
-    if (el.lobbyCharName) el.lobbyCharName.textContent = curStone().name;
-    if (el.lobbyCharLv) el.lobbyCharLv.textContent = `Lv.${save.stoneLv[curStone().id] || 1}`;
-    if (el.lobbyPetBadge) el.lobbyPetBadge.textContent = `${curPet().ico} ${curPet().name}`;
+    if (save.starterClaimed) {
+      el.buyStarterPackBtn.textContent = '수령 완료 ✓';
+      el.buyStarterPackBtn.disabled = true;
+    }
 
     renderStones();
     renderPets();
-    renderRankings();
+    renderRanks();
   }
 
   function renderStones() {
-    el.stoneGrid.innerHTML = '';
-    STONES.forEach(s => {
-      const unlocked = save.unlocked.includes(s.id);
-      const lv = save.stoneLv[s.id] || 0;
-      const btn = document.createElement('button');
-      btn.className = `stone-item grade-${s.grade}${save.selectedStone === s.id ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
-      btn.innerHTML = `
-        <div class="stone-ico">${s.ico}</div>
-        <div class="stone-label">${s.name}</div>
-        <div class="stone-cost">${unlocked ? `Lv.${lv}` : '🔒'}</div>
+    el.stoneList.innerHTML = '';
+    STONES.forEach(st => {
+      const unlocked = save.unlockedStones.includes(st.id);
+      const selected = save.selectedStone === st.id;
+      const card = document.createElement('div');
+      card.className = `char-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`;
+      card.innerHTML = `
+        <span class="tier">${st.tier}</span>
+        <img src="assets/chars/${st.sprite}.png?v=20" style="filter:hue-rotate(${st.hue}deg)" alt="${st.name}">
+        <div class="cname">${st.name} ${unlocked ? `Lv.${save.stoneLv[st.id]||1}` : '🔒'}</div>
+        <div class="cskill">${st.skillDesc}</div>
       `;
-      btn.onclick = () => {
-        if (!unlocked) { showJudge('🎁 뽑기에서 획득하세요!', '#f472b6'); return; }
-        save.selectedStone = s.id;
-        persist();
-        refreshUI();
+      card.onclick = () => {
+        if (!unlocked) return;
+        save.selectedStone = st.id;
+        persist(); refreshUI();
+        playTone(660, 0.08, 'triangle');
       };
-      el.stoneGrid.appendChild(btn);
+      el.stoneList.appendChild(card);
     });
-
-    const st = curStone();
-    const lv = save.stoneLv[st.id] || 1;
-    const upgCost = Math.floor(40 * Math.pow(1.5, lv - 1));
-    el.charBadge.textContent = st.ico;
-    el.charName.textContent = st.name;
-    el.charGrade.textContent = st.grade;
-    el.charLv.textContent = `Lv.${lv}`;
-    el.costChar.textContent = upgCost;
-    el.upgradeCharBtn.disabled = save.pearls < upgCost;
-    el.stoneFxDesc.textContent = `${st.desc} (보너스 +${(lv - 1) * 15}%)`;
   }
 
   function renderPets() {
-    el.petGrid.innerHTML = '';
+    el.petList.innerHTML = '';
     PETS.forEach(p => {
       const unlocked = save.unlockedPets.includes(p.id);
       const selected = save.selectedPet === p.id;
       const card = document.createElement('div');
-      card.className = 'upg-card';
+      card.className = `char-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}`;
       card.innerHTML = `
-        <div class="upg-icon">${p.ico}</div>
-        <div class="upg-info">
-          <div class="upg-name">${p.name} ${selected ? '<span class="lv-tag">장착중</span>' : ''}</div>
-          <div class="upg-desc">${p.desc}</div>
-        </div>
-        <button class="btn-gem-3d small">${unlocked ? (selected ? '✓ 선택됨' : '장착') : `💎 ${p.cost}`}</button>
+        <span class="tier">${unlocked ? '보유중' : (p.gem ? `💎 ${p.cost}` : `🫧 ${p.cost}`)}</span>
+        <div style="font-size:36px;line-height:56px">${p.ico}</div>
+        <div class="cname">${p.name}</div>
+        <div class="cskill">${p.desc}</div>
       `;
-      const btn = card.querySelector('button');
-      if (!unlocked && save.gems < p.cost) btn.disabled = true;
-      btn.onclick = () => {
+      card.onclick = () => {
         if (unlocked) {
-          save.selectedPet = p.id;
-          persist(); refreshUI();
-        } else if (save.gems >= p.cost) {
-          save.gems -= p.cost;
-          save.unlockedPets.push(p.id);
-          save.selectedPet = p.id;
-          persist(); refreshUI();
-          playTone(880, 0.2, 'triangle', 0.16, 180);
+          save.selectedPet = p.id; persist(); refreshUI(); playTone(720, 0.08);
+        } else if (p.gem && save.gems >= p.cost) {
+          save.gems -= p.cost; save.unlockedPets.push(p.id); save.selectedPet = p.id;
+          persist(); refreshUI(); playTone(880, 0.18);
+        } else if (!p.gem && save.pearls >= p.cost) {
+          save.pearls -= p.cost; save.unlockedPets.push(p.id); save.selectedPet = p.id;
+          persist(); refreshUI(); playTone(880, 0.18);
         }
       };
-      el.petGrid.appendChild(card);
+      el.petList.appendChild(card);
     });
   }
 
-  function renderRankings() {
-    const myPts = save.bestPoints || 0;
-    const board = [
-      { name: '🏆 전설의 돌왕', pts: 6500 },
-      { name: '💎 에메랄드 마스터', pts: 4200 },
-      { name: '🌙 달빛 물수제비', pts: 2400 },
-      { name: '🔥 나의 최고 기록', pts: myPts, me: true },
-      { name: '🪨 동네 꼬마 돌', pts: 700 }
-    ].sort((a, b) => b.pts - a.pts);
-
-    el.rankList.innerHTML = board.map((r, i) => `
-      <div class="rank-row${r.me ? ' me' : ''}">
-        <span>${i + 1}위 · ${r.name}</span>
-        <strong>${r.pts.toLocaleString()} PT</strong>
-      </div>
+  function renderRanks() {
+    const list = [...save.ranks, { name: `나 (${curStone().name})`, pt: save.bestPt }]
+      .sort((a, b) => b.pt - a.pt).slice(0, 6);
+    el.rankList.innerHTML = list.map((r, i) => `
+      <div class="rank-row"><span>${i + 1}위 · ${r.name}</span><b>${r.pt} PT</b></div>
     `).join('');
   }
 
+  // 게임 시작 (카운트다운 후 로켓 대시!)
   function startRun() {
-    ensureAudio();
-    state.mode = 'launch';
-    state.dist = 0; state.skips = 0; state.combo = 0; state.maxCombo = 0; state.ringsHit = 0;
-    state.runPearls = 0; state.runGems = 0;
-    state.feverTimer = 0; state.hyperTimer = 0;
-    state.camX = 0; state.camZoom = 1; state.zoomPunch = 0;
-    state.gaugePos = 0.15; state.gaugeDir = 1; state.pendingQuality = null;
-    state.trail = []; state.ripples = []; state.drops = []; state.fxParts = []; state.rings = [];
-    state.obstacles = []; state.lilypads = []; state.winds = []; state.bubbles = []; state.gates = [];
-    state.faceState = 'normal'; state.faceTimer = 0; state.sinkTimer = 0;
-    state.petTimer = 0; state.petSavedUsed = false; state.revivedUsed = false;
-    state.airJumps = 0; state.nextGateDist = 150;
-    state.lastRingX = W * 0.2 + 260;
-    state.lastObsX = W * 0.2 + 1550;
-    state.lastLilyX = W * 0.2 + 1150;
-    state.lastWindX = W * 0.2 + 1900;
-
-    state.stone.x = W * 0.2;
-    state.stone.y = waterY() - 95;
-    state.stone.vx = 0; state.stone.vy = 0; state.stone.pitch = -0.08; state.stone.spinSpeed = 16;
-
+    ensureBgm();
     el.lobbyOverlay.hidden = true;
+    el.lobbyDrawer.hidden = true;
+    el.resultModal.hidden = true;
     el.reviveModal.hidden = true;
-    el.resultOverlay.hidden = true;
-    el.launchWrap.hidden = false;
-    el.ingameScoreWrap.hidden = true;
-    el.skillDock.hidden = true;
-    startBgm();
+    el.ingameHud.hidden = false;
+    el.ingameSkills.hidden = false;
+
+    const st = curStone();
+    el.skillHudPill.textContent = `✨ ${st.name}: ${st.skillDesc}`;
+
+    state.mode = 'countdown';
+    state.countdownTimer = 1.2;
+    state.guideTimer = 4.5;
+    state.dist = 0; state.pt = 0; state.combo = 0; state.maxCombo = 0;
+    state.runPearls = 0; state.runGems = 0;
+    state.fever = 0; state.feverActive = 0; state.bonusTimer = 0; state.nextBonusDist = 150;
+    state.hyperTimer = 0;
+    state.shieldReady = (st.skillType === 'shield' || st.skillType === 'legend' || st.skillType === 'legend_fire');
+    state.petSavedUsed = false; state.revivedUsed = false;
+    state.airJumps = 0; state.isHolding = false; state.isDiving = false;
+    state.camX = 0; state.lastSpawnX = 320;
+    state.stars = []; state.obstacles = []; state.lilypads = [];
+    state.particles = []; state.popups = []; state.ripples = [];
+
+    state.stone = { x: 140, y: waterY() - 90, vx: 0, vy: 0, rot: 0 };
+    el.countdownBanner.hidden = false;
+    el.countdownBanner.textContent = 'READY!';
+    el.tapGuideChip.hidden = false;
+    playTone(523, 0.12, 'triangle');
   }
 
-  function launchStone() {
-    const sweet = Math.max(0, 1 - Math.abs(state.gaugePos - 0.5) * 2.2);
-    const isStartDash = sweet > 0.72;
-    const powerMul = 1 + (save.powerLv - 1) * 0.11;
+  function launchNow() {
     state.mode = 'playing';
-    state.stone.vx = isStartDash ? 880 * powerMul : (480 + sweet * 225) * powerMul;
-    state.stone.vy = -140;
-    state.stone.pitch = -0.1;
-    state.stone.spinSpeed = 28 + sweet * 12;
-    state.pendingQuality = null;
+    el.countdownBanner.textContent = 'SKIP!!';
+    setTimeout(() => { el.countdownBanner.hidden = true; }, 450);
 
-    if (isStartDash) {
-      state.feverTimer = 4.5;
-      state.hyperTimer = 3.8;
-      state.faceState = 'fever';
-      state.faceTimer = 4.5;
-      for (let i = 0; i < 8; i++) {
-        state.rings.push({ x: state.stone.x + 180 + i * 95, y: waterY() - 95 - Math.sin(i * 0.7) * 28, r: 15, big: i === 7, passed: false });
-      }
-      state.lastRingX = state.stone.x + 180 + 8 * 95;
-    }
-
-    spawnWorldAhead();
-    el.launchWrap.hidden = true;
-    el.ingameScoreWrap.hidden = false;
-    el.skillDock.hidden = false;
-    el.comboBadge.hidden = true;
-    el.feverBanner.hidden = !isStartDash;
-    el.tapGuideChip.hidden = isStartDash;
-    refreshUI();
-
-    showJudge(isStartDash ? '🚀 START FEVER DASH!' : 'NICE THROW!', isStartDash ? '#fde047' : '#7dd3fc');
-    playTone(isStartDash ? 660 : 380 + sweet * 240, 0.2, 'triangle', 0.18, 220);
+    const st = curStone();
+    const lv = save.stoneLv[st.id] || 1;
+    const baseVx = 460 + save.powerLv * 22 + st.powerBonus * 14 + (lv - 1) * 10;
+    state.stone.vx = st.skillType === 'speed' ? baseVx * 1.08 : baseVx;
+    state.stone.vy = -280;
+    spawnBurst(state.stone.x, state.stone.y, '#fde047', 16);
+    playTone(880, 0.2, 'sawtooth', 0.16, 220);
   }
 
-  function spawnWorldAhead() {
-    while (state.lastRingX < state.stone.x + W + 520) {
-      const pattern = Math.floor(Math.random() * 3);
-      const baseY = waterY() - 92 - Math.random() * 60;
-      if (pattern === 0) {
-        for (let i = 0; i < 4; i++) {
-          state.rings.push({ x: state.lastRingX + i * 74, y: baseY - Math.sin((i / 3) * Math.PI) * 52, r: 14, big: false, passed: false });
-        }
-        state.lastRingX += 520 + Math.random() * 140;
-      } else if (pattern === 1) {
-        for (let i = 0; i < 3; i++) {
-          state.rings.push({ x: state.lastRingX + i * 80, y: baseY, r: i === 2 ? 20 : 14, big: i === 2, passed: false });
-        }
-        state.lastRingX += 460 + Math.random() * 160;
-      } else {
-        state.rings.push({ x: state.lastRingX, y: baseY - 20, r: 19, big: true, passed: false });
-        state.lastRingX += 320 + Math.random() * 140;
-      }
-    }
-    while (state.lastLilyX < state.stone.x + W + 520) {
-      state.lilypads.push({ x: state.lastLilyX, used: false });
-      state.lastLilyX += 780 + Math.random() * 480;
-    }
-    while (state.lastWindX < state.stone.x + W + 520) {
-      state.winds.push({ x: state.lastWindX, y: waterY() - 105 - Math.random() * 45, used: false });
-      state.lastWindX += 960 + Math.random() * 540;
-    }
-    while (state.lastObsX < state.stone.x + W + 520) {
-      const kind = Math.random() < 0.5 ? 'log' : 'rock';
-      state.obstacles.push({ x: state.lastObsX, kind, hit: false });
-      state.lastObsX += 680 + Math.random() * 440;
-    }
-  }
-
-  function predictLanding() {
-    const s = state.stone;
-    const dy = waterY() - s.y;
-    if (dy <= 0) return null;
-    const disc = s.vy * s.vy + 2 * GRAVITY * dy;
-    if (disc < 0) return null;
-    const t = (-s.vy + Math.sqrt(disc)) / GRAVITY;
-    return { t, x: s.x + s.vx * t, y: waterY() };
-  }
-
-  function showJudge(text, color = '#fff') {
-    const d = document.createElement('div');
-    d.className = 'judge-pop';
-    d.style.color = color;
-    d.textContent = text;
-    el.judgeLayer.appendChild(d);
-    setTimeout(() => d.remove(), 750);
-  }
-
-  function handleTap() {
-    if (state.mode === 'launch') { launchStone(); return; }
-    if (state.mode !== 'playing') return;
-
-    const land = predictLanding();
-    const perfectWin = 0.24 + Math.min(0.1, (save.spinLv - 1) * 0.014);
-    const greatWin = 0.4 + Math.min(0.12, (save.spinLv - 1) * 0.016);
-
-    if (land && land.t <= perfectWin) {
-      state.pendingQuality = 'perfect';
-      el.tapGuideChip.hidden = true;
-      if (land.t <= 0.09) { triggerBounce('perfect'); state.pendingQuality = null; }
-      return;
-    }
-    if (land && land.t <= greatWin) {
-      state.pendingQuality = 'great';
-      el.tapGuideChip.hidden = true;
-      return;
-    }
-
-    // 쿠키런/윈드런너 스타일: 공중에서 언제든 즉각 2단 점프!
+  // 조작 1: 탭 -> 즉각 2단 점프!
+  function onPressStart() {
+    ensureBgm();
+    if (state.mode !== 'playing' && state.mode !== 'bonus') return;
+    state.isHolding = true;
     if (state.airJumps < 2) {
       state.airJumps++;
-      state.stone.vy = -245;
-      state.stone.vx = Math.min(980, state.stone.vx + 22);
-      state.stone.pitch = -0.22;
-      state.faceState = 'happy'; state.faceTimer = 0.25;
-      el.tapGuideChip.hidden = true;
-      showJudge(state.airJumps === 1 ? '✨ 점프!' : '🌟 2단 점프!', '#7dd3fc');
-      playTone(state.airJumps === 1 ? 587 : 784, 0.12, 'triangle', 0.14, 150);
+      state.isDiving = false;
+      const st = curStone();
+      const jumpPower = st.skillType === 'jump' ? -470 : -440;
+      state.stone.vy = jumpPower;
+      state.squashX = 0.78; state.squashY = 1.28;
+      spawnBurst(state.stone.x, state.stone.y + 20, '#ffffff', 8);
+      addPopup(state.stone.x, state.stone.y - 36, state.airJumps === 1 ? 'JUMP!' : 'DOUBLE!', '#7dd3fc');
+      playTone(state.airJumps === 1 ? 587 : 784, 0.12, 'triangle', 0.14, 140);
     }
   }
-
-  function triggerBounce(quality) {
-    state.airJumps = 0;
-    const s = state.stone;
-    const st = curStone();
-    const pet = curPet();
-    const wY = waterY();
-    const stLv = save.stoneLv[st.id] || 1;
-    s.y = wY - 4;
-    const spinMul = 1 + (save.spinLv - 1) * 0.06;
-    const petMul = pet.id === 'star' ? 1.25 : 1.0;
-    const pearlMul = (1 + (save.pearlLv - 1) * 0.18) * st.bonus * petMul * (1 + (stLv - 1) * 0.15) * (state.feverTimer > 0 ? 2 : 1);
-
-    state.skips++;
-    if (quality === 'perfect') {
-      state.combo++;
-      state.maxCombo = Math.max(state.maxCombo, state.combo);
-      const hematBoost = st.id === 'hematite' ? 1.15 : 1.0;
-      s.vx = Math.min(980, (s.vx * 1.045 + 38 * spinMul) * hematBoost);
-      s.vy = -(225 + Math.min(95, s.vx * 0.12));
-      s.pitch = -0.22;
-      s.spinSpeed = Math.min(52, s.spinSpeed + 4);
-      state.shake = 7.5; state.zoomPunch = 0.045; state.hitStop = 0.025;
-
-      const gained = Math.max(1, Math.round((2 + Math.floor(state.combo / 3)) * pearlMul));
-      state.runPearls += gained;
-      showJudge(`PERFECT! +${gained}🫧`, '#fde047');
-
-      const feverNeed = st.id === 'moonstone' ? 4 : 5;
-      if (state.combo > 0 && state.combo % feverNeed === 0) {
-        state.feverTimer = st.id === 'rosequartz' ? 8.0 : 6.0;
-        el.feverBanner.hidden = false;
-        showJudge('🔥 FEVER 2X!', '#f472b6');
-      }
-    } else if (quality === 'great') {
-      state.combo++;
-      state.maxCombo = Math.max(state.maxCombo, state.combo);
-      s.vx = st.id === 'opal' ? Math.max(240, s.vx + 18) : Math.max(195, s.vx * 0.96 + 14);
-      s.vy = -(195 + Math.min(75, s.vx * 0.1));
-      s.pitch = -0.16;
-      state.shake = 4; state.zoomPunch = 0.02;
-
-      const gained = Math.max(1, Math.round(1 * pearlMul));
-      state.runPearls += gained;
-      showJudge(`GREAT! +${gained}🫧`, '#7dd3fc');
-    } else {
-      state.combo = 0;
-      s.vx *= 0.72;
-      s.vy = -Math.max(115, s.vx * 0.28);
-      s.pitch = -0.1;
-      state.shake = 2.5;
-    }
-
-    el.comboBadge.hidden = state.combo <= 1;
-    el.comboVal.textContent = state.combo;
-
-    state.faceState = state.feverTimer > 0 ? 'fever' : (quality === 'perfect' ? 'happy' : 'splash');
-    state.faceTimer = 0.34;
-
-    spawnSplash(s.x, wY, quality === 'perfect' ? 22 : 12, st.fx);
-    playSkipSfx(quality);
+  function onPressEnd() {
+    state.isHolding = false;
+    state.isDiving = false;
   }
 
-  function spawnSplash(x, y, count, fxColor) {
-    state.ripples.push({ x, y: y + 2, rx: 10, ry: 3.5, alpha: 0.95, color: fxColor });
-    state.ripples.push({ x, y: y + 4, rx: 6, ry: 2, alpha: 0.7, color: '#ffffff' });
+  // 조작 2: 공중에서 꾹 누르면(0.18초 이상 홀드) 급강하 다이브(SLAM)!
+  let holdCounter = 0;
+
+  function addPopup(x, y, text, color = '#fff') {
+    state.popups.push({ x, y, text, color, life: 0.75 });
+  }
+  function spawnBurst(x, y, color, count = 12) {
     for (let i = 0; i < count; i++) {
-      const ang = -Math.PI * (0.12 + Math.random() * 0.76);
-      const spd = 80 + Math.random() * 200;
-      state.drops.push({
-        x: x + (Math.random() - 0.5) * 14, y,
-        vx: Math.cos(ang) * spd - state.stone.vx * 0.1,
-        vy: Math.sin(ang) * spd,
-        r: 2.5 + Math.random() * 3.2,
-        life: 0.5 + Math.random() * 0.35,
-        color: i % 2 === 0 ? fxColor : '#e0f2fe'
-      });
+      const a = Math.random() * Math.PI * 2;
+      const sp = 80 + Math.random() * 220;
+      state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, color, r: 3 + Math.random() * 4, life: 0.55 });
     }
   }
 
-  function showReviveOrFinish() {
-    if (!state.revivedUsed && save.gems >= 10) {
-      state.mode = 'revive';
-      stopBgm();
-      const d = Math.floor(state.dist);
-      const remainGate = Math.max(1, state.nextGateDist - d);
-      el.reviveDist.textContent = d;
-      el.reviveHint.textContent = `${state.nextGateDist}m 보물 게이트까지 단 ${remainGate}m 남았어요!`;
-      el.reviveModal.hidden = false;
-      return;
+  function spawnAhead() {
+    const targetX = state.camX + W + 450;
+    while (state.lastSpawnX < targetX) {
+      const gx = state.lastSpawnX + 180 + Math.random() * 140;
+      // 아치형 별 코인 웨이브
+      const arcH = state.mode === 'bonus' ? 160 : (75 + Math.random() * 110);
+      for (let i = 0; i < 4; i++) {
+        const sx = gx + i * 44;
+        const sy = waterY() - arcH - Math.sin((i / 3) * Math.PI) * 55;
+        state.stars.push({ x: sx, y: sy, big: i === 2 && Math.random() < 0.4, gem: state.mode === 'bonus' && i === 3 && Math.random() < 0.25, taken: false });
+      }
+      // 보너스 타임이 아닐 때만 장애물·연꽃잎
+      if (state.mode === 'playing') {
+        if (Math.random() < 0.34) {
+          state.lilypads.push({ x: gx + 90, hit: false });
+        } else if (Math.random() < 0.42 && state.dist > 15) {
+          state.obstacles.push({ x: gx + 95, r: 24, kind: Math.random() < 0.5 ? '🪵' : '🪨', hit: false });
+        }
+      }
+      state.lastSpawnX = gx + 120;
     }
-    finishRun();
-  }
-
-  function finishRun() {
-    stopBgm();
-    state.mode = 'result';
-    el.reviveModal.hidden = true;
-    const finalDist = Math.floor(state.dist);
-    const st = curStone();
-    const pet = curPet();
-    const comboBonus = st.id === 'obsidian' ? state.maxCombo * 63 : state.maxCombo * 50;
-    const statMul = (st.id === 'meteorite' ? 1.35 : 1.0) * (pet.id === 'star' ? 1.25 : 1.0);
-    const totalPts = Math.round((finalDist * 5 + state.ringsHit * 150 + comboBonus) * statMul);
-    const isNew = finalDist > save.best;
-    if (isNew) save.best = finalDist;
-    if (totalPts > (save.bestPoints || 0)) save.bestPoints = totalPts;
-    const distGems = Math.floor(finalDist / 40);
-    state.runGems += distGems;
-    save.pearls += state.runPearls;
-    save.gems += state.runGems;
-    persist();
-    refreshUI();
-
-    el.ingameScoreWrap.hidden = true;
-    el.skillDock.hidden = true;
-    el.resDist.textContent = finalDist;
-    el.resNewBest.hidden = !isNew;
-    el.resPoints.textContent = `${totalPts.toLocaleString()} PT`;
-    el.resCombo.textContent = `${state.ringsHit}개 / ${state.maxCombo}x`;
-    el.resPearls.textContent = `+${state.runPearls} 🫧`;
-    el.resGems.textContent = `+${state.runGems} 💎`;
-    el.resultOverlay.hidden = false;
-    playTone(310, 0.25, 'sine', 0.14, -100);
   }
 
   function update(dt) {
     state.time += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
-    if (state.zoomPunch > 0) state.zoomPunch = Math.max(0, state.zoomPunch - dt * 0.18);
-
-    if (state.mode === 'lobby') { state.camX += 24 * dt; state.stone.spinPhase += 6 * dt; return; }
-    if (state.mode === 'launch') {
-      state.gaugePos += state.gaugeDir * 1.35 * dt;
-      if (state.gaugePos >= 1) { state.gaugePos = 1; state.gaugeDir = -1; }
-      if (state.gaugePos <= 0) { state.gaugePos = 0; state.gaugeDir = 1; }
-      el.powerNeedle.style.left = `${state.gaugePos * 100}%`;
-      state.stone.spinPhase += 8 * dt;
-      return;
-    }
-    if (state.mode === 'sinking') {
-      const s = state.stone;
-      state.sinkTimer -= dt;
-      s.vx *= 0.92;
-      s.vy = Math.min(180, s.vy + 180 * dt);
-      s.x += s.vx * dt; s.y += s.vy * dt; s.pitch += 1.4 * dt;
-      if (Math.random() < 0.45) {
-        state.bubbles.push({ x: s.x + (Math.random() - 0.5) * 20, y: s.y - 6, r: 3 + Math.random() * 4, life: 0.65 });
-      }
-      state.bubbles.forEach(b => { b.y -= 70 * dt; b.life -= dt; });
-      state.bubbles = state.bubbles.filter(b => b.life > 0 && b.y > waterY() - 6);
-      state.ripples.forEach(r => { r.rx += 95 * dt; r.ry += 28 * dt; r.alpha -= 1.25 * dt; });
-      state.ripples = state.ripples.filter(r => r.alpha > 0);
-      state.drops.forEach(d => { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
-      state.drops = state.drops.filter(d => d.life > 0 && d.y < waterY() + 14);
-      if (state.sinkTimer <= 0) showReviveOrFinish();
-      return;
-    }
-    if (state.mode !== 'playing') return;
     if (state.hitStop > 0) { state.hitStop -= dt; return; }
 
-    if (state.faceTimer > 0) {
-      state.faceTimer -= dt;
-      if (state.faceTimer <= 0) state.faceState = state.feverTimer > 0 ? 'fever' : 'normal';
-    }
-    if (state.feverTimer > 0) {
-      state.feverTimer -= dt;
-      if (state.feverTimer <= 0) el.feverBanner.hidden = true;
-    }
-    if (state.hyperTimer > 0) {
-      state.hyperTimer -= dt;
-      if (state.hyperTimer <= 0) refreshUI();
+    state.squashX += (1 - state.squashX) * Math.min(1, dt * 14);
+    state.squashY += (1 - state.squashY) * Math.min(1, dt * 14);
+
+    if (state.mode === 'lobby') {
+      state.camX += 65 * dt;
+      return;
     }
 
-    const s = state.stone;
-    const st = curStone();
-    const pet = curPet();
-    if (pet.id === 'drop') {
-      state.petTimer += dt;
-      if (state.petTimer >= 8) {
-        state.petTimer = 0;
-        state.runPearls += 3;
-        showJudge('💧 방울이 +3🫧', '#38bdf8');
+    if (state.mode === 'countdown') {
+      state.countdownTimer -= dt;
+      if (state.countdownTimer <= 0.4 && el.countdownBanner.textContent !== 'GO!') {
+        el.countdownBanner.textContent = 'GO!';
       }
+      if (state.countdownTimer <= 0) launchNow();
+      return;
     }
 
-    s.vy += GRAVITY * dt;
-    const drag = st.id === 'jade' ? 13 : 17;
-    s.vx = Math.max(0, s.vx - (state.hyperTimer > 0 ? 0 : drag * dt));
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    s.spinPhase += s.spinSpeed * dt;
-    s.pitch += (0 - s.pitch) * Math.min(1, dt * 5);
-
-    const heightRatio = Math.min(1, Math.max(0, (waterY() - s.y) / 220));
-    const targetZoom = 1.0 - heightRatio * 0.08 + state.zoomPunch;
-    state.camZoom += (targetZoom - state.camZoom) * Math.min(1, dt * 8);
-    state.camX = s.x - W * 0.22;
-
-    state.dist = Math.max(state.dist, (s.x - W * 0.2) / 14);
-    el.distVal.textContent = Math.floor(state.dist);
-
-    // 150m / 300m / 500m 보물 게이트 돌파!
-    if (state.dist >= state.nextGateDist) {
-      const bonusGems = state.nextGateDist >= 300 ? 5 : 3;
-      state.runGems += bonusGems;
-      state.runPearls += 30;
-      showJudge(`🏁 ${state.nextGateDist}m 게이트 돌파! +${bonusGems}💎`, '#4ade80');
-      playTone(1046.5, 0.25, 'triangle', 0.18, 220);
-      state.nextGateDist += 150;
+    if (state.guideTimer > 0) {
+      state.guideTimer -= dt;
+      if (state.guideTimer <= 0) el.tapGuideChip.hidden = true;
     }
 
-    const feverPct = state.feverTimer > 0 ? 100 : ((state.combo % 5) / 5) * 100;
-    el.bossProgressFill.style.width = `${feverPct}%`;
-    el.bossProgressLabel.textContent = state.feverTimer > 0 ? '🔥 FEVER 2X!' : `게이트 ${state.nextGateDist}m · 피버 ${Math.round(feverPct)}%`;
-
-    state.trail.push({ x: s.x, y: s.y, alpha: 0.85 });
-    if (state.trail.length > 24) state.trail.shift();
-    state.trail.forEach(t => { t.alpha -= dt * 2.0; });
-
-    spawnWorldAhead();
-    const magBonus = (st.id === 'amethyst' ? 1.35 : 1.0) * (pet.id === 'frog' || pet.id === 'star' ? 1.4 : 1.0);
-    state.rings.forEach(r => {
-      const distR = Math.hypot(r.x - s.x, r.y - s.y);
-      if (!r.passed && magBonus > 1.1 && distR < 150) {
-        r.x += (s.x - r.x) * dt * 8;
-        r.y += (s.y - r.y) * dt * 8;
-      }
-      if (!r.passed && distR < (r.r + 32) * magBonus) {
-        r.passed = true;
-        state.ringsHit += r.big ? 2 : 1;
-        s.vx = Math.min(980, s.vx + (r.big ? 95 : 55));
-        const baseStar = r.big ? 20 : 8;
-        const bonus = Math.round((st.id === 'amber' ? baseStar * 1.4 : baseStar) * st.bonus * (pet.id === 'star' ? 1.25 : 1));
-        state.runPearls += bonus;
-        if (r.big && st.id === 'topaz') state.runGems += 1;
-        state.faceState = 'happy'; state.faceTimer = 0.25;
-        showJudge(r.big ? `🌟 왕별 +300PT! +${bonus}🫧` : `⭐ +150PT! +${bonus}🫧`, '#fde047');
-        playTone(r.big ? 1318.5 : 1046.5, 0.14, 'triangle', 0.14, 200);
-      }
-    });
-    state.rings = state.rings.filter(r => !r.passed && r.x > state.camX - 100);
-
-    // 순풍 바람 기류
-    state.winds.forEach(w => {
-      if (!w.used && Math.hypot(w.x - s.x, w.y - s.y) < 55) {
-        w.used = true;
-        s.vx = Math.min(980, s.vx + (st.id === 'lapis' ? 180 : 130));
-        s.vy = Math.min(s.vy, -130);
-        showJudge('💨 순풍 가속!', '#38bdf8');
-        playTone(784, 0.15, 'sine', 0.14, 240);
-      }
-    });
-    state.winds = state.winds.filter(w => !w.used && w.x > state.camX - 100);
-
-    const wY = waterY();
-    // 연꽃잎 슈퍼 점프 발판
-    state.lilypads.forEach(l => {
-      if (!l.used && Math.abs(l.x - s.x) < 42 && s.y >= wY - 12 && s.vy > 0) {
-        l.used = true;
-        s.y = wY - 6;
-        s.vy = st.id === 'emerald' ? -340 : -295;
-        s.vx = Math.min(980, s.vx + 85);
-        state.runPearls += 12;
-        state.faceState = 'happy'; state.faceTimer = 0.4;
-        spawnSplash(s.x, wY, 18, '#4ade80');
-        showJudge('🪷 연꽃 슈퍼 점프! +12🫧', '#4ade80');
-        playTone(880, 0.18, 'triangle', 0.16, 220);
-      }
-    });
-    state.lilypads = state.lilypads.filter(l => l.x > state.camX - 120);
-
-    // 수면 장애물
-    state.obstacles.forEach(o => {
-      if (!o.hit && Math.abs(o.x - s.x) < 34 && s.y > wY - 28) {
-        o.hit = true;
-        if (state.feverTimer > 0 || state.hyperTimer > 0) {
-          state.ringsHit += 1;
-          state.runPearls += 15;
-          state.shake = 6;
-          showJudge('💥 장애물 돌파! +150PT', '#4ade80');
-          playTone(520, 0.14, 'square', 0.14, 180);
+    if (state.mode === 'sinking') {
+      state.stone.y += 140 * dt;
+      state.stone.vx *= 0.94;
+      state.stone.x += state.stone.vx * dt;
+      if (state.stone.y > waterY() + 90) {
+        if (!state.revivedUsed && save.gems >= 10) {
+          state.mode = 'gameover';
+          el.reviveModal.hidden = false;
         } else {
-          s.vx *= 0.65;
-          s.vy = -150;
+          finishRun();
+        }
+      }
+      return;
+    }
+
+    if (state.mode !== 'playing' && state.mode !== 'bonus') return;
+
+    // 꾹 누르기 체크 -> 급강하 다이브
+    if (state.isHolding && state.stone.y < waterY() - 35) {
+      holdCounter += dt;
+      if (holdCounter > 0.16) {
+        state.isDiving = true;
+        state.stone.vy = Math.max(state.stone.vy, 760);
+      }
+    } else {
+      holdCounter = 0;
+    }
+
+    if (state.hyperTimer > 0) state.hyperTimer -= dt;
+    if (state.feverActive > 0) {
+      state.feverActive -= dt;
+      if (state.feverActive <= 0) el.feverBarTxt.textContent = 'FEVER 0%';
+    }
+    if (state.mode === 'bonus') {
+      state.bonusTimer -= dt;
+      if (state.bonusTimer <= 0) {
+        state.mode = 'playing';
+        addPopup(state.stone.x, state.stone.y - 50, '🌊 호수 복귀!', '#38bdf8');
+      }
+    }
+
+    const st = curStone();
+    const grav = state.mode === 'bonus' ? 520 : 1080;
+    state.stone.vy += grav * dt;
+
+    const speedMult = (state.hyperTimer > 0 || state.feverActive > 0) ? 1.45 : 1.0;
+    state.stone.x += state.stone.vx * speedMult * dt;
+    state.stone.y += state.stone.vy * dt;
+    state.stone.rot += dt * 4;
+
+    // 서서히 감속 (물수제비 스킵으로 회복!)
+    if (state.hyperTimer <= 0 && state.feverActive <= 0 && state.mode === 'playing') {
+      state.stone.vx = Math.max(150, state.stone.vx - 26 * dt);
+    }
+
+    state.camX = state.stone.x - Math.min(180, W * 0.24);
+    const newDist = Math.floor((state.stone.x - 140) / 22);
+    if (newDist > state.dist) {
+      state.pt += (newDist - state.dist) * 6;
+      state.dist = newDist;
+    }
+
+    // 150m마다 하늘 보너스 타임 발동!
+    if (state.mode === 'playing' && state.dist >= state.nextBonusDist) {
+      state.nextBonusDist += 150;
+      state.mode = 'bonus';
+      state.bonusTimer = 5.0;
+      state.stone.vy = -520;
+      addPopup(state.stone.x, state.stone.y - 60, '🌈 하늘 보너스 타임!!', '#fde047');
+      spawnBurst(state.stone.x, state.stone.y, '#facc15', 24);
+      playTone(1046, 0.3, 'triangle', 0.18, 200);
+    }
+
+    // 수면 충돌 (물수제비!)
+    const wY = waterY();
+    if (state.stone.y >= wY) {
+      if (state.stone.vx < 165 && !state.isDiving && state.hyperTimer <= 0 && state.feverActive <= 0) {
+        // 힘 다해서 풍덩!
+        state.mode = 'sinking';
+        spawnBurst(state.stone.x, wY, '#bae6fd', 18);
+        addPopup(state.stone.x, wY - 30, '💦 풍덩!', '#93c5fd');
+        playTone(220, 0.25, 'sine', 0.18, -120);
+        return;
+      }
+
+      state.stone.y = wY;
+      state.airJumps = 0;
+
+      // 급강하 슬램이면 슈퍼 스킵!!
+      const slamBonus = state.isDiving ? (1.32 + save.spinLv * 0.04) : 1.0;
+      if (state.isDiving) {
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        state.stone.vx = Math.min(920, state.stone.vx * 1.16 + 80);
+        state.stone.vy = -370 * Math.min(1.3, slamBonus);
+        state.shake = 10;
+        state.hitStop = 0.03;
+        state.squashX = 1.38; state.squashY = 0.65;
+
+        const fGain = (st.skillType === 'fever' || st.skillType === 'legend_fire') ? 26 : 18;
+        state.fever = Math.min(100, state.fever + fGain);
+        if (state.fever >= 100 && state.feverActive <= 0) {
+          state.fever = 0; state.feverActive = 5.0;
+          addPopup(state.stone.x, wY - 80, '🔥 SUPER FEVER!!', '#fb7185');
+        }
+        state.pt += 60 * state.combo;
+        state.runPearls += (st.skillType === 'pearl2x' ? 4 : 2);
+        spawnBurst(state.stone.x, wY, '#38bdf8', 20);
+        addPopup(state.stone.x, wY - 45, `⚡ SUPER SKIP! x${state.combo}`, '#fde047');
+        playTone(680 + Math.min(400, state.combo * 30), 0.14, 'sawtooth', 0.15, 180);
+      } else {
+        // 기본 자동 물수제비 반사
+        state.stone.vy = -290;
+        state.squashX = 1.2; state.squashY = 0.8;
+        spawnBurst(state.stone.x, wY, '#e0f2fe', 7);
+        playTone(440, 0.08, 'sine', 0.1, 80);
+      }
+      state.isDiving = false;
+      state.ripples.push({ x: state.stone.x, r: 10, life: 0.6 });
+    }
+
+    // 스폰 & 충돌 처리
+    spawnAhead();
+    const hasMagnet = ['magnet', 'magnet_pearl', 'legend', 'legend_fire'].includes(st.skillType) || save.selectedPet === 'chick' || state.hyperTimer > 0;
+
+    for (const s of state.stars) {
+      if (s.taken) continue;
+      const dx = state.stone.x - s.x, dy = state.stone.y - s.y;
+      const distSq = dx * dx + dy * dy;
+      if (hasMagnet && distSq < 260 * 260) {
+        s.x += dx * 9 * dt; s.y += dy * 9 * dt;
+      }
+      if (distSq < 46 * 46) {
+        s.taken = true;
+        const pGain = (s.big ? 3 : 1) * (st.skillType === 'pearl2x' ? 2 : 1);
+        state.runPearls += pGain;
+        if (s.gem) { state.runGems += 1; addPopup(s.x, s.y - 20, '💎 +1', '#c084fc'); }
+        state.pt += s.big ? 120 : 40;
+        spawnBurst(s.x, s.y, '#fde047', 6);
+        playTone(s.big ? 987 : 880, 0.07, 'triangle', 0.1);
+      }
+    }
+
+    for (const lp of state.lilypads) {
+      if (!lp.hit && Math.abs(state.stone.x - lp.x) < 42 && state.stone.y > wY - 36) {
+        lp.hit = true;
+        state.stone.vy = -480; state.stone.vx = Math.min(920, state.stone.vx + 95);
+        state.airJumps = 0;
+        addPopup(lp.x, wY - 50, '🪷 연꽃 점프!', '#4ade80');
+        playTone(740, 0.14, 'triangle', 0.15, 160);
+      }
+    }
+
+    for (const ob of state.obstacles) {
+      if (ob.hit) continue;
+      if (Math.abs(state.stone.x - ob.x) < 38 && Math.abs(state.stone.y - (wY - 12)) < 38) {
+        ob.hit = true;
+        if (state.hyperTimer > 0 || state.feverActive > 0) {
+          spawnBurst(ob.x, wY - 14, '#fb923c', 16);
+          addPopup(ob.x, wY - 45, '💥 격파! +150', '#fb923c');
+          state.pt += 150;
+          state.shake = 6;
+        } else if (state.shieldReady) {
+          state.shieldReady = false;
+          addPopup(ob.x, wY - 45, '🛡️ 쉴드 방어!', '#c084fc');
+          state.shake = 6;
+        } else if (save.selectedPet === 'frog' && !state.petSavedUsed) {
+          state.petSavedUsed = true;
+          state.stone.vy = -420;
+          addPopup(ob.x, wY - 50, '🐸 개굴이 구출!', '#4ade80');
+        } else {
+          state.stone.vx *= 0.55;
           state.combo = 0;
-          el.comboBadge.hidden = true;
-          state.faceState = 'ouch'; state.faceTimer = 0.45;
-          state.shake = 8;
-          showJudge('🪵 쿵! 장애물 충돌', '#fb7185');
+          state.shake = 12;
+          addPopup(ob.x, wY - 45, '💢 쿵! 감속', '#f87171');
           playTone(150, 0.2, 'sawtooth', 0.16, -60);
         }
       }
-    });
-    state.obstacles = state.obstacles.filter(o => !o.hit && o.x > state.camX - 120);
-
-    if (s.y >= wY && s.vy > 0) {
-      if (s.vx < 105 && state.hyperTimer <= 0) {
-        if (pet.id === 'chick' && !state.petSavedUsed) {
-          state.petSavedUsed = true;
-          s.y = wY - 6;
-          s.vx = 480;
-          s.vy = -270;
-          state.faceState = 'happy'; state.faceTimer = 0.5;
-          spawnSplash(s.x, wY, 20, '#fde047');
-          showJudge('🐥 삐약이 구출 점프!', '#fde047');
-          playTone(987, 0.2, 'triangle', 0.16, 200);
-          return;
-        }
-        state.mode = 'sinking';
-        state.sinkTimer = 0.78;
-        state.faceState = 'ouch';
-        s.vy = 115;
-        spawnSplash(s.x, wY, 24, st.fx);
-        showJudge('💦 풍덩!', '#7dd3fc');
-        playTone(180, 0.28, 'sine', 0.16, -90);
-        return;
-      }
-      const q = state.hyperTimer > 0 ? 'perfect' : (state.pendingQuality || 'auto');
-      state.pendingQuality = null;
-      triggerBounce(q);
     }
 
-    state.ripples.forEach(r => { r.rx += 95 * dt; r.ry += 28 * dt; r.alpha -= 1.25 * dt; });
-    state.ripples = state.ripples.filter(r => r.alpha > 0);
-    state.drops.forEach(d => { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
-    state.drops = state.drops.filter(d => d.life > 0 && d.y < wY + 14);
+    // 파티클·팝업 정리
+    state.particles = state.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; p.life -= dt; return p.life > 0; });
+    state.popups = state.popups.filter(p => { p.y -= 42 * dt; p.life -= dt; return p.life > 0; });
+    state.ripples = state.ripples.filter(r => { r.r += 90 * dt; r.life -= dt; return r.life > 0; });
+
+    // HUD 업데이트
+    el.ptVal.textContent = `${Math.floor(state.pt)} PT`;
+    el.distVal.textContent = `${state.dist}m`;
+    el.comboBadge.hidden = state.combo < 2;
+    el.comboBadge.textContent = `${state.combo} COMBO!`;
+    const fPct = state.feverActive > 0 ? Math.round((state.feverActive / 5) * 100) : Math.round(state.fever);
+    el.feverBarFill.style.width = `${fPct}%`;
+    el.feverBarTxt.textContent = state.feverActive > 0 ? '🔥 FEVER!!' : `FEVER ${fPct}%`;
+  }
+
+  function finishRun() {
+    state.mode = 'gameover';
+    el.reviveModal.hidden = true;
+    el.ingameHud.hidden = true;
+    el.ingameSkills.hidden = true;
+
+    const finalPt = Math.floor(state.pt);
+    const isNew = finalPt > save.bestPt;
+    if (finalPt > save.bestPt) save.bestPt = finalPt;
+    if (state.dist > save.bestDist) save.bestDist = state.dist;
+
+    const bonusGems = state.runGems + (state.dist >= 100 ? 3 : (state.dist >= 40 ? 1 : 0));
+    const bonusPearls = Math.floor(state.runPearls * (1 + save.pearlLv * 0.15));
+    save.pearls += bonusPearls;
+    save.gems += bonusGems;
+    persist(); refreshUI();
+
+    el.resBadge.textContent = isNew ? '🎉 NEW RECORD!' : '🌊 RUN COMPLETE!';
+    el.resPt.textContent = `${finalPt} PT`;
+    el.resSub.textContent = `${state.dist}m · 최대 ${state.maxCombo}콤보`;
+    el.resPearls.textContent = bonusPearls;
+    el.resGems.textContent = bonusGems;
+    el.resultModal.hidden = false;
   }
 
   function draw() {
-    const st = curStone();
-    const sg = curStage();
-    const wY = waterY();
-
     ctx.save();
-    ctx.translate(W * 0.5, wY);
-    ctx.scale(state.camZoom, state.camZoom);
-    ctx.translate(-W * 0.5, -wY);
     if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
 
-    // 1. 입체 그라데이션 하늘 & 글로우 태양 & 2톤 구름
-    const zoneIdx = state.mode === 'playing' ? Math.floor(state.dist / 150) % 2 : 0;
+    const wY = waterY();
+    const sg = STAGES[save.stageIdx];
+    const isBonus = state.mode === 'bonus';
+
+    // 1. 하늘 그라데이션 & 빛줄기
     const sky = ctx.createLinearGradient(0, 0, 0, wY);
-    sky.addColorStop(0, zoneIdx === 0 ? '#0ea5e9' : '#6366f1');
-    sky.addColorStop(0.55, zoneIdx === 0 ? '#7dd3fc' : '#f472b6');
-    sky.addColorStop(1, zoneIdx === 0 ? '#fef3c7' : '#fde68a');
+    sky.addColorStop(0, isBonus ? '#312e81' : sg.skyA);
+    sky.addColorStop(0.6, isBonus ? '#a855f7' : sg.skyB);
+    sky.addColorStop(1, isBonus ? '#fde047' : sg.skyC);
     ctx.fillStyle = sky;
-    ctx.fillRect(-80, -80, W + 160, wY + 80);
+    ctx.fillRect(-40, -40, W + 80, wY + 60);
 
     // 글로우 태양
-    const sunGrad = ctx.createRadialGradient(W * 0.78, wY * 0.32, 10, W * 0.78, wY * 0.32, 95);
+    const sunGrad = ctx.createRadialGradient(W * 0.78, wY * 0.3, 10, W * 0.78, wY * 0.3, 110);
     sunGrad.addColorStop(0, '#ffffff');
-    sunGrad.addColorStop(0.38, '#fef08a');
+    sunGrad.addColorStop(0.35, 'rgba(254, 240, 138, 0.9)');
     sunGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
     ctx.fillStyle = sunGrad;
-    ctx.beginPath(); ctx.arc(W * 0.78, wY * 0.32, 95, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W * 0.78, wY * 0.3, 110, 0, Math.PI * 2); ctx.fill();
 
-    // 입체 2톤 구름
-    const cScroll = (state.camX * 0.08) % (W + 300);
+    // 2. 2톤 입체 구름
+    const cScroll = (state.camX * 0.08) % (W + 320);
     for (let i = -1; i < 4; i++) {
-      const cx = i * 280 - cScroll + 120;
-      const cy = wY * 0.22 + (i % 2) * 34;
+      const cx = i * 280 - cScroll + 100, cy = wY * 0.24 + (i % 2) * 32;
       ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
-      ctx.beginPath();
-      ctx.arc(cx, cy + 4, 24, 0, Math.PI * 2);
-      ctx.arc(cx + 22, cy - 4, 28, 0, Math.PI * 2);
-      ctx.arc(cx + 46, cy + 4, 22, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy + 4, 24, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 4, 28, 0, Math.PI * 2); ctx.arc(cx + 48, cy + 4, 22, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 23, 0, Math.PI * 2);
-      ctx.arc(cx + 22, cy - 8, 27, 0, Math.PI * 2);
-      ctx.arc(cx + 46, cy, 21, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 23, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 8, 27, 0, Math.PI * 2); ctx.arc(cx + 48, cy, 21, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 2. 그라데이션 원경·중경 산맥
-    const h1 = ctx.createLinearGradient(0, wY - 120, 0, wY);
-    h1.addColorStop(0, zoneIdx === 0 ? '#60a5fa' : '#a855f7');
-    h1.addColorStop(1, zoneIdx === 0 ? '#bae6fd' : '#fbcfe8');
-    drawHillLayer(h1, 0.14, 110, 0.0045, wY);
+    // 3. 그라데이션 산맥
+    drawHill(0.14, 110, 0.0045, wY, isBonus ? '#6366f1' : '#60a5fa', isBonus ? '#c084fc' : '#bae6fd');
+    drawHill(0.28, 60, 0.007, wY, isBonus ? '#a855f7' : '#10b981', isBonus ? '#fbcfe8' : '#6ee7b7');
 
-    const h2 = ctx.createLinearGradient(0, wY - 70, 0, wY);
-    h2.addColorStop(0, zoneIdx === 0 ? '#10b981' : '#fb923c');
-    h2.addColorStop(1, zoneIdx === 0 ? '#6ee7b7' : '#fed7aa');
-    drawHillLayer(h2, 0.26, 58, 0.007, wY);
-
-    // 3. 입체 수면 & 물결 반짝임
-    const wGrad = ctx.createLinearGradient(0, wY, 0, H + 80);
-    wGrad.addColorStop(0, '#38bdf8');
-    wGrad.addColorStop(0.25, sg.waterTop);
-    wGrad.addColorStop(1, sg.waterBot);
+    // 4. 수면 & 빛 반사
+    const wGrad = ctx.createLinearGradient(0, wY, 0, H + 40);
+    wGrad.addColorStop(0, sg.waterA);
+    wGrad.addColorStop(1, sg.waterB);
     ctx.fillStyle = wGrad;
-    ctx.fillRect(-80, wY, W + 160, H - wY + 80);
+    ctx.fillRect(-40, wY, W + 80, H - wY + 40);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-40, wY, W + 80, 4);
 
-    // 수면 빛 반사 리본
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fillRect(-80, wY, W + 160, 5);
-
-    // 4. 연꽃잎 발판 & 순풍 바람 & 장애물
-    state.lilypads.forEach(l => {
-      const lx = l.x - state.camX;
-      ctx.save();
-      ctx.translate(lx, wY - 2);
-      ctx.fillStyle = '#4ade80';
-      ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, 32, 9, 0, 0.2, Math.PI * 2 - 0.2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f472b6';
-      ctx.beginPath(); ctx.arc(-12, -8, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    });
-
-    state.winds.forEach(w => {
-      const wx = w.x - state.camX;
-      ctx.save();
-      ctx.translate(wx, w.y);
-      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      for (let i = -1; i <= 1; i++) {
-        ctx.beginPath(); ctx.moveTo(-22, i * 11); ctx.quadraticCurveTo(0, i * 11 - 6, 24, i * 11); ctx.stroke();
-      }
-      ctx.restore();
-    });
-
-    state.obstacles.forEach(o => {
-      const ox = o.x - state.camX;
-      ctx.save();
-      ctx.translate(ox, wY - 4);
-      if (o.kind === 'log') {
-        ctx.fillStyle = '#92400e';
-        ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.roundRect(-24, -14, 48, 22, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath(); ctx.ellipse(20, -3, 5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.fillStyle = '#64748b';
-        ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(-22, 8); ctx.lineTo(-14, -18); ctx.lineTo(4, -22); ctx.lineTo(22, 8);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-      ctx.restore();
-    });
-
-    // 5. 별 코인 (일반 별 + 왕별)
-    state.rings.forEach(r => {
-      const sx = r.x - state.camX;
-      const sy = r.y + Math.sin(state.time * 5 + r.x * 0.02) * 5;
-      const outer = r.big ? 21 : 15;
-      const inner = r.big ? 10 : 7;
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.fillStyle = r.big ? '#f97316' : '#fde047';
-      ctx.strokeStyle = '#1e1b4b';
+    // 물결 파문
+    for (const r of state.ripples) {
+      ctx.strokeStyle = `rgba(255,255,255,${r.life})`;
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const rad = i % 2 === 0 ? outer : inner;
-        const ang = (i * Math.PI) / 5 - Math.PI / 2;
-        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(-3, -3, r.big ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    });
+      ctx.beginPath(); ctx.ellipse(r.x - state.camX, wY + 4, r.r, r.r * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+    }
 
-    // 6. 수면 수렴 타겟 링
-    if (state.mode === 'playing') {
-      const land = predictLanding();
-      if (land && land.t < 0.72) {
-        const lx = land.x - state.camX;
-        const ratio = Math.min(1, land.t / 0.72);
-        const outerRx = 20 + ratio * 44;
-        const inZone = land.t <= 0.28;
+    // 5. 연꽃잎, 장애물, 별 코인
+    for (const lp of state.lilypads) {
+      const lx = lp.x - state.camX;
+      ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(lx, wY + 2, 34, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    for (const ob of state.obstacles) {
+      const ox = ob.x - state.camX;
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ob.kind, ox, wY - 8);
+    }
+    for (const s of state.stars) {
+      if (s.taken) continue;
+      const sx = s.x - state.camX;
+      ctx.font = s.gem ? '26px sans-serif' : (s.big ? '30px sans-serif' : '22px sans-serif');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s.gem ? '💎' : (s.big ? '🌟' : '⭐'), sx, s.y);
+    }
+
+    // 6. 고화질 SD 캐릭터 스프라이트 + 실시간 수면 반사!
+    const st = curStone();
+    const img = SPRITES[st.sprite];
+    const sx = state.mode === 'lobby' ? W * 0.5 : state.stone.x - state.camX;
+    const sy = state.mode === 'lobby' ? wY - 108 + Math.sin(state.time * 2.5) * 10 : state.stone.y;
+    const baseSize = state.mode === 'lobby' ? 175 : (state.hyperTimer > 0 || state.feverActive > 0 ? 112 : 92);
+
+    // 그림자
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.beginPath(); ctx.ellipse(sx, wY + 5, baseSize * 0.28, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (img && img.complete) {
+      // 수면 반사 (로비 & 저공 비행 시)
+      if (sy < wY && wY - sy < 180) {
         ctx.save();
-        ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.ellipse(lx, wY + 2, 20, 7, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = state.pendingQuality ? '#4ade80' : (inZone ? '#fde047' : '#ffffff');
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(lx, wY + 2, 20, 7, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = inZone ? '#fde047' : '#e0f2fe';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(lx, wY + 2, outerRx, outerRx * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.24;
+        ctx.translate(sx, wY + (wY - sy) * 0.45 + 14);
+        ctx.scale(state.squashX, -0.45 * state.squashY);
+        ctx.filter = `hue-rotate(${st.hue}deg)`;
+        ctx.drawImage(img, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
         ctx.restore();
       }
+
+      // 본체 캐릭터
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(state.squashX, state.squashY);
+      if (state.isDiving) ctx.rotate(0.28);
+      if (st.hue !== 0) ctx.filter = `hue-rotate(${st.hue}deg)`;
+      ctx.drawImage(img, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
+      ctx.restore();
     }
 
-    // 7. 카툰 파문 & 궤적
-    state.ripples.forEach(r => {
-      ctx.strokeStyle = '#1e1b4b'; ctx.globalAlpha = Math.max(0, r.alpha * 0.65); ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.ellipse(r.x - state.camX, r.y, r.rx, r.ry, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = Math.max(0, r.alpha); ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(r.x - state.camX, r.y, r.rx, r.ry, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.globalAlpha = 1;
-    });
-
-    if (state.mode === 'playing') {
-      for (let i = 1; i < state.trail.length; i++) {
-        const p0 = state.trail[i - 1], p1 = state.trail[i];
-        if (p1.alpha <= 0) continue;
-        ctx.strokeStyle = state.feverTimer > 0 ? '#f472b6' : '#ffffff';
-        ctx.globalAlpha = p1.alpha * 0.65;
-        ctx.lineWidth = (i / state.trail.length) * 14;
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(p0.x - state.camX, p0.y); ctx.lineTo(p1.x - state.camX, p1.y); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
+    // 펫 방울이 스프라이트
+    const petImg = SPRITES['pet_droplet'];
+    if (petImg && petImg.complete) {
+      const px = sx - (state.mode === 'lobby' ? 88 : 58);
+      const py = sy - 16 + Math.sin(state.time * 4) * 8;
+      const pSize = state.mode === 'lobby' ? 68 : 44;
+      ctx.drawImage(petImg, px - pSize / 2, py - pSize / 2, pSize, pSize);
     }
 
-    // 8. 귀여운 펫 + 광물 돌맹이 캐릭터
-    drawPet();
-    drawSkippingStone(st);
-
-    // 물속 침수 시 수면 덮개 & 기포
-    if (state.mode === 'sinking' || state.stone.y > wY) {
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.48)';
-      ctx.fillRect(-80, wY, W + 160, H - wY + 80);
-      state.bubbles.forEach(b => {
-        ctx.strokeStyle = '#e0f2fe'; ctx.fillStyle = 'rgba(224,242,254,0.4)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(b.x - state.camX, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      });
+    // 파티클 & 팝업
+    for (const p of state.particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 1.6);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x - state.camX, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
-
-    state.drops.forEach(d => {
-      ctx.fillStyle = d.color; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 1.8;
-      ctx.globalAlpha = Math.min(1, d.life * 1.6);
-      ctx.beginPath(); ctx.arc(d.x - state.camX, d.y, d.r * 1.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.globalAlpha = 1;
-    });
+    ctx.globalAlpha = 1;
+    for (const pop of state.popups) {
+      ctx.font = 'bold 18px Jua, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#1e1b4b'; ctx.fillText(pop.text, pop.x - state.camX + 2, pop.y + 2);
+      ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x - state.camX, pop.y);
+    }
 
     ctx.restore();
   }
 
-  function drawHillLayer(color, speed, amp, freq, baseY) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-80, baseY + 5);
-    const off = state.camX * speed;
-    for (let x = -80; x <= W + 80; x += 24) {
-      const y = baseY - amp * (0.55 + 0.45 * Math.sin((x + off) * freq) * Math.cos((x + off) * freq * 0.45));
+  function drawHill(speed, height, freq, wY, colTop, colBot) {
+    const grad = ctx.createLinearGradient(0, wY - height, 0, wY);
+    grad.addColorStop(0, colTop); grad.addColorStop(1, colBot);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(-40, wY);
+    for (let x = -40; x <= W + 40; x += 24) {
+      const wx = x + state.camX * speed;
+      const y = wY - height * 0.55 - Math.sin(wx * freq) * (height * 0.42);
       ctx.lineTo(x, y);
     }
-    ctx.lineTo(W + 80, baseY + 5);
-    ctx.closePath();
-    ctx.fill();
+    ctx.lineTo(W + 40, wY); ctx.closePath(); ctx.fill();
   }
 
-  function drawPet() {
-    const pet = curPet();
-    const s = state.stone;
-    const sx = (state.mode === 'lobby' ? W * 0.5 : s.x - state.camX) - 52;
-    const sy = (state.mode === 'lobby' ? waterY() - 68 : s.y - 16) + Math.sin(state.time * 5.5) * 6;
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.fillStyle = pet.color;
-    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // 펫 눈
-    ctx.fillStyle = '#1e1b4b';
-    ctx.beginPath(); ctx.arc(-4, -2, 2.2, 0, Math.PI * 2); ctx.arc(4, -2, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(-3.2, -2.8, 0.9, 0, Math.PI * 2); ctx.arc(4.8, -2.8, 0.9, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  function drawSkippingStone(st) {
-    const s = state.stone;
-    const sx = state.mode === 'lobby' ? W * 0.5 : s.x - state.camX;
-    const sy = state.mode === 'lobby' ? waterY() - 88 + Math.sin(state.time * 2.4) * 8 : s.y;
-    const scaleFactor = state.mode === 'lobby' ? 1.45 : 1.0;
-
-    if (sy <= waterY() + 10) {
-      const heightAbove = Math.max(0, waterY() - sy);
-      ctx.fillStyle = `rgba(3, 10, 24, ${Math.max(0.12, 0.42 - heightAbove * 0.002)})`;
-      ctx.beginPath(); ctx.ellipse(sx, waterY() + 4, 32 * scaleFactor, 8, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.scale(scaleFactor, scaleFactor);
-    ctx.rotate(s.pitch);
-
-    // 3D 방사형 광택 그라데이션 몸통 (그림판 탈출!)
-    const bodyGrad = ctx.createRadialGradient(-10, -10, 4, 0, 0, 38);
-    bodyGrad.addColorStop(0, st.rim);
-    bodyGrad.addColorStop(0.55, st.color);
-    bodyGrad.addColorStop(1, '#1e1b4b');
-    ctx.fillStyle = bodyGrad;
-    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3.8;
-    ctx.beginPath(); ctx.ellipse(0, 0, 34, 23, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // 광물별 특색 디테일!
-    if (st.id === 'basalt') {
-      // 현무암 구멍 + 온천 수건
-      ctx.fillStyle = '#334155';
-      [[-18, -6, 3], [-12, 8, 2.5], [24, -8, 2.5]].forEach(([px, py, pr]) => {
-        ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.roundRect(-14, -27, 28, 9, 4); ctx.fill(); ctx.stroke();
-    } else if (st.id === 'granite') {
-      ctx.fillStyle = '#64748b';
-      [[-18, -8], [-14, 9], [25, -7], [-24, 2]].forEach(([px, py]) => {
-        ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
-      });
-    } else if (st.id === 'jade' || st.id === 'rosequartz') {
-      ctx.fillStyle = st.id === 'jade' ? '#f472b6' : '#fb7185';
-      ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(-14, -21, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (st.id === 'obsidian') {
-      ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.roundRect(-29, -18, 58, 7, 3); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-29, -15); ctx.lineTo(-44, -22); ctx.lineTo(-40, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else if (st.id === 'amethyst' || st.id === 'emerald') {
-      ctx.fillStyle = st.id === 'amethyst' ? '#c084fc' : '#fde047';
-      ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-14, -20); ctx.lineTo(-10, -35); ctx.lineTo(-2, -22);
-      ctx.lineTo(4, -37); ctx.lineTo(10, -22); ctx.lineTo(16, -33); ctx.lineTo(18, -19);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else if (st.id === 'meteorite') {
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(0, 2, 44, 10, -0.25, 0, Math.PI * 2); ctx.stroke();
-    } else if (st.id === 'moonstone') {
-      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, -27, 8, 0.3, Math.PI * 1.7); ctx.fill(); ctx.stroke();
-    }
-
-    // 광택 하이라이트
-    ctx.fillStyle = 'rgba(255,255,255,0.48)';
-    ctx.beginPath(); ctx.ellipse(-7, -11, 14, 4.5, -0.15, 0, Math.PI * 2); ctx.fill();
-
-    // 핑크 볼터치
-    ctx.fillStyle = 'rgba(244, 114, 182, 0.8)';
-    ctx.beginPath(); ctx.ellipse(-4, 7, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(24, 7, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-
-    // 4종 표정 변화
-    const face = state.faceState || 'normal';
-    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.6;
-    if (face === 'splash') {
-      [3, 19].forEach((ex, idx) => {
-        ctx.beginPath();
-        if (idx === 0) { ctx.moveTo(ex - 4, -4); ctx.lineTo(ex + 2, -1); ctx.lineTo(ex - 4, 2); }
-        else { ctx.moveTo(ex + 4, -4); ctx.lineTo(ex - 2, -1); ctx.lineTo(ex + 4, 2); }
-        ctx.stroke();
-      });
-      ctx.fillStyle = '#fb7185';
-      ctx.beginPath(); ctx.arc(11, 6, 4.5, 0, Math.PI); ctx.fill(); ctx.stroke();
-    } else if (face === 'happy' || face === 'fever') {
-      [3, 19].forEach(ex => { ctx.beginPath(); ctx.arc(ex, 0, 5.2, Math.PI + 0.3, -0.3); ctx.stroke(); });
-      ctx.fillStyle = face === 'fever' ? '#fde047' : '#fb7185';
-      ctx.beginPath(); ctx.arc(11, 5, 5.5, 0, Math.PI); ctx.fill(); ctx.stroke();
-    } else if (face === 'ouch') {
-      [3, 19].forEach(ex => {
-        ctx.beginPath();
-        ctx.moveTo(ex - 4, -4); ctx.lineTo(ex + 4, 3);
-        ctx.moveTo(ex + 4, -4); ctx.lineTo(ex - 4, 3);
-        ctx.stroke();
-      });
-      ctx.beginPath(); ctx.arc(11, 9, 4, Math.PI, 0); ctx.stroke();
-    } else {
-      [3, 19].forEach(ex => {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ex, -1, 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#1e1b4b';
-        ctx.beginPath(); ctx.arc(ex + 1.4, -1, 3.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ex + 2.4, -2.5, 1.5, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.beginPath(); ctx.arc(11, 6, 4.5, 0.15, Math.PI - 0.15); ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function loop(ts) {
-    const dt = Math.min(0.035, Math.max(0.001, (ts - lastTs) / 1000));
-    lastTs = ts;
-    update(dt);
-    draw();
-    requestAnimationFrame(loop);
-  }
-  let lastTs = performance.now();
-
-  window.addEventListener('resize', resize);
-  canvas.addEventListener('pointerdown', handleTap);
-  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); handleTap(); } });
-
+  // 이벤트 바인딩
   el.playBtn.onclick = startRun;
   el.retryBtn.onclick = startRun;
   el.toLobbyBtn.onclick = () => {
-    state.mode = 'lobby';
-    el.resultOverlay.hidden = true;
+    el.resultModal.hidden = true;
     el.lobbyOverlay.hidden = false;
-    refreshUI();
+    state.mode = 'lobby';
   };
-
-  el.skipReviveBtn.onclick = finishRun;
-  el.doReviveBtn.onclick = () => {
+  el.reviveYesBtn.onclick = () => {
     if (save.gems < 10) return;
-    save.gems -= 10;
+    save.gems -= 10; persist(); refreshUI();
     state.revivedUsed = true;
-    state.mode = 'playing';
-    state.feverTimer = 4.0;
-    state.hyperTimer = 3.0;
-    state.stone.y = waterY() - 55;
-    state.stone.vx = 760;
-    state.stone.vy = -220;
-    state.faceState = 'fever';
     el.reviveModal.hidden = true;
-    el.feverBanner.hidden = false;
-    persist(); refreshUI(); startBgm();
-    showJudge('💖 이어달리기 부활!', '#f472b6');
-    playTone(880, 0.22, 'triangle', 0.18, 220);
+    state.mode = 'playing';
+    state.stone.y = waterY() - 120; state.stone.vy = -340; state.stone.vx = 480;
+    state.hyperTimer = 2.0;
+    addPopup(state.stone.x, state.stone.y - 40, '💎 부활 무적 질주!', '#c084fc');
   };
+  el.reviveNoBtn.onclick = finishRun;
 
+  canvas.addEventListener('pointerdown', onPressStart);
+  window.addEventListener('pointerup', onPressEnd);
+  window.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp') onPressStart(); });
+  window.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') onPressEnd(); });
+
+  el.muteBtn.onclick = () => {
+    muted = !muted;
+    el.muteBtn.textContent = muted ? '🔇' : '🔊';
+    if (muted) bgmAudio.pause(); else ensureBgm();
+  };
   el.stBtn0.onclick = () => { save.stageIdx = 0; persist(); refreshUI(); };
   el.stBtn1.onclick = () => { save.stageIdx = 1; persist(); refreshUI(); };
-  el.soundBtn.onclick = () => {
-    save.sound = !save.sound;
-    persist(); refreshUI();
-    if (!save.sound) stopBgm();
-    else if (state.mode === 'playing' || state.mode === 'launch') startBgm();
+
+  el.upgPowerBtn.onclick = () => {
+    const c = 20 + save.powerLv * 25;
+    if (save.pearls >= c) { save.pearls -= c; save.powerLv++; persist(); refreshUI(); playTone(700, 0.1); }
+  };
+  el.upgSpinBtn.onclick = () => {
+    const c = 20 + save.spinLv * 25;
+    if (save.pearls >= c) { save.pearls -= c; save.spinLv++; persist(); refreshUI(); playTone(700, 0.1); }
+  };
+  el.upgPearlBtn.onclick = () => {
+    const c = 30 + save.pearlLv * 30;
+    if (save.pearls >= c) { save.pearls -= c; save.pearlLv++; persist(); refreshUI(); playTone(700, 0.1); }
   };
 
+  // 화려한 뽑기 연출
+  el.gachaBtn.onclick = () => {
+    if (save.gems < 30) return;
+    save.gems -= 30;
+    const r = Math.random();
+    let pool = STONES.filter(s => s.tier === 'RARE');
+    if (r > 0.92) pool = STONES.filter(s => s.tier === 'LEGENDARY');
+    else if (r > 0.75) pool = STONES.filter(s => s.tier === 'UNIQUE');
+    else if (r > 0.45) pool = STONES.filter(s => s.tier === 'EPIC');
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+
+    const isNew = !save.unlockedStones.includes(picked.id);
+    if (isNew) { save.unlockedStones.push(picked.id); save.stoneLv[picked.id] = 1; }
+    else save.stoneLv[picked.id] = (save.stoneLv[picked.id] || 1) + 1;
+    save.selectedStone = picked.id;
+    persist(); refreshUI();
+
+    el.gachaTierBadge.textContent = `${picked.tier} ${isNew ? '· NEW!' : '· 레벨업!'}`;
+    el.gachaRevealImg.src = `assets/chars/${picked.sprite}.png?v=20`;
+    el.gachaRevealImg.style.filter = `hue-rotate(${picked.hue}deg)`;
+    el.gachaRevealName.textContent = picked.name;
+    el.gachaRevealDesc.textContent = picked.skillDesc;
+    el.gachaModal.hidden = false;
+    playTone(1046, 0.28, 'triangle', 0.18, 220);
+  };
+  el.closeGachaModalBtn.onclick = () => { el.gachaModal.hidden = true; };
+
+  el.buyStarterPackBtn.onclick = () => {
+    if (save.starterClaimed) return;
+    save.starterClaimed = true; save.gems += 100; save.pearls += 300;
+    persist(); refreshUI(); playTone(880, 0.25);
+  };
+  el.buyHyperBtn.onclick = () => {
+    if (save.gems >= 15) { save.gems -= 15; save.hyperCount++; persist(); refreshUI(); }
+  };
+  el.buyMeteorBtn.onclick = () => {
+    if (save.gems >= 20) { save.gems -= 20; save.meteorCount++; persist(); refreshUI(); }
+  };
+
+  el.skillHyperBtn.onclick = () => {
+    if (save.hyperCount > 0 && state.mode === 'playing') {
+      save.hyperCount--; state.hyperTimer = 3.5; persist(); refreshUI();
+      addPopup(state.stone.x, state.stone.y - 50, '⚡ 하이퍼 질주!', '#38bdf8');
+    }
+  };
+  el.skillMeteorBtn.onclick = () => {
+    if (save.meteorCount > 0 && (state.mode === 'playing' || state.mode === 'bonus')) {
+      save.meteorCount--; persist(); refreshUI();
+      state.stars.forEach(s => { if (!s.taken && Math.abs(s.x - state.stone.x) < 420) { s.taken = true; state.runPearls += 2; state.pt += 60; } });
+      spawnBurst(state.stone.x, state.stone.y, '#fb7185', 24);
+      addPopup(state.stone.x, state.stone.y - 50, '🔥 스타 버스트!!', '#fb7185');
+    }
+  };
+
+  // 도크 & 드로어
   document.querySelectorAll('.dock-btn').forEach(btn => {
     btn.onclick = () => {
       const tab = btn.dataset.tab;
@@ -1245,92 +854,19 @@
       }
     };
   });
-  if (el.closeDrawerBtn) {
-    el.closeDrawerBtn.onclick = () => {
-      el.lobbyDrawer.hidden = true;
-      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    };
-  }
-
-  el.buyPower.onclick = () => {
-    const cost = Math.floor(25 * Math.pow(1.45, save.powerLv - 1));
-    if (save.pearls >= cost) { save.pearls -= cost; save.powerLv++; persist(); refreshUI(); playTone(587.33, 0.14, 'sine', 0.14); }
-  };
-  el.buySpin.onclick = () => {
-    const cost = Math.floor(30 * Math.pow(1.45, save.spinLv - 1));
-    if (save.pearls >= cost) { save.pearls -= cost; save.spinLv++; persist(); refreshUI(); playTone(659.25, 0.14, 'sine', 0.14); }
-  };
-  el.buyPearl.onclick = () => {
-    const cost = Math.floor(35 * Math.pow(1.5, save.pearlLv - 1));
-    if (save.pearls >= cost) { save.pearls -= cost; save.pearlLv++; persist(); refreshUI(); playTone(783.99, 0.14, 'sine', 0.14); }
+  el.closeDrawerBtn.onclick = () => {
+    el.lobbyDrawer.hidden = true;
+    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
   };
 
-  el.upgradeCharBtn.onclick = () => {
-    const id = curStone().id;
-    const lv = save.stoneLv[id] || 1;
-    const cost = Math.floor(40 * Math.pow(1.5, lv - 1));
-    if (save.pearls >= cost) {
-      save.pearls -= cost; save.stoneLv[id] = lv + 1;
-      persist(); refreshUI(); playTone(880, 0.16, 'triangle', 0.15, 160);
-    }
-  };
-
-  el.drawGachaBtn.onclick = () => {
-    if (save.gems < 30) return;
-    save.gems -= 30;
-    const r = Math.random();
-    let targetGrade = 'RARE';
-    if (r > 0.92) targetGrade = 'LEGENDARY';
-    else if (r > 0.75) targetGrade = 'UNIQUE';
-    else if (r > 0.45) targetGrade = 'EPIC';
-    const pool = STONES.filter(s => s.grade === targetGrade);
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    if (!save.unlocked.includes(pick.id)) save.unlocked.push(pick.id);
-    save.stoneLv[pick.id] = (save.stoneLv[pick.id] || 0) + 1;
-    save.selectedStone = pick.id;
-    persist(); refreshUI();
-
-    el.gachaGrade.textContent = pick.grade;
-    el.gachaIcon.textContent = pick.ico;
-    el.gachaName.textContent = `${pick.name} (Lv.${save.stoneLv[pick.id]})`;
-    el.gachaDesc.textContent = pick.desc;
-    el.gachaModal.hidden = false;
-    playTone(880, 0.25, 'triangle', 0.18, 220);
-  };
-  el.closeGachaBtn.onclick = () => { el.gachaModal.hidden = true; };
-
-  el.buyHyperBtn.onclick = () => {
-    if (save.gems >= 15) { save.gems -= 15; save.hyperCnt++; persist(); refreshUI(); playTone(740, 0.14, 'sine', 0.14); }
-  };
-  el.buyMeteorBtn.onclick = () => {
-    if (save.gems >= 20) { save.gems -= 20; save.meteorCnt++; persist(); refreshUI(); playTone(740, 0.14, 'sine', 0.14); }
-  };
-
-  el.skillHyperBtn.onclick = e => {
-    e.stopPropagation();
-    if (save.hyperCnt <= 0 || state.hyperTimer > 0) return;
-    save.hyperCnt--;
-    state.hyperTimer = 3.5;
-    state.stone.vx = Math.max(state.stone.vx, 740);
-    persist(); refreshUI();
-    showJudge('⚡ 하이퍼 스핀 발동!', '#fde047');
-    playTone(987.77, 0.22, 'triangle', 0.16, 240);
-  };
-
-  el.skillMeteorBtn.onclick = e => {
-    e.stopPropagation();
-    if (save.meteorCnt <= 0) return;
-    save.meteorCnt--;
-    state.feverTimer = 6.0;
-    state.runPearls += 30;
-    el.feverBanner.hidden = false;
-    persist(); refreshUI();
-    showJudge('🌟 스타 버스트! 피버 +30🫧', '#fde047');
-    state.shake = 10;
-    playTone(880, 0.24, 'triangle', 0.16, 200);
-  };
-
-  resize();
   refreshUI();
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
   requestAnimationFrame(loop);
 })();
