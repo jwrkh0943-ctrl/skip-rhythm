@@ -84,6 +84,12 @@
     soundBtn: document.getElementById('soundBtn'),
     lobbyOverlay: document.getElementById('lobbyOverlay'),
     playBtn: document.getElementById('playBtn'),
+    lobbyCharName: document.getElementById('lobbyCharName'),
+    lobbyCharLv: document.getElementById('lobbyCharLv'),
+    lobbyPetBadge: document.getElementById('lobbyPetBadge'),
+    lobbyDrawer: document.getElementById('lobbyDrawer'),
+    drawerTitle: document.getElementById('drawerTitle'),
+    closeDrawerBtn: document.getElementById('closeDrawerBtn'),
     stBtn0: document.getElementById('stBtn0'),
     stBtn1: document.getElementById('stBtn1'),
     launchWrap: document.getElementById('launchWrap'),
@@ -199,7 +205,7 @@
     feverTimer: 0, hyperTimer: 0, pendingQuality: null,
     faceState: 'normal', faceTimer: 0, sinkTimer: 0,
     petTimer: 0, petSavedUsed: false, revivedUsed: false,
-    nextGateDist: 150,
+    airJumps: 0, nextGateDist: 150,
     stone: { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, spinPhase: 0, spinSpeed: 18 },
     trail: [], ripples: [], drops: [], fxParts: [], rings: [],
     obstacles: [], lilypads: [], winds: [], bubbles: [], gates: [],
@@ -252,6 +258,10 @@
     el.skillMeteorBtn.disabled = save.meteorCnt <= 0;
     el.buyHyperBtn.disabled = save.gems < 15;
     el.buyMeteorBtn.disabled = save.gems < 20;
+
+    if (el.lobbyCharName) el.lobbyCharName.textContent = curStone().name;
+    if (el.lobbyCharLv) el.lobbyCharLv.textContent = `Lv.${save.stoneLv[curStone().id] || 1}`;
+    if (el.lobbyPetBadge) el.lobbyPetBadge.textContent = `${curPet().ico} ${curPet().name}`;
 
     renderStones();
     renderPets();
@@ -354,7 +364,7 @@
     state.obstacles = []; state.lilypads = []; state.winds = []; state.bubbles = []; state.gates = [];
     state.faceState = 'normal'; state.faceTimer = 0; state.sinkTimer = 0;
     state.petTimer = 0; state.petSavedUsed = false; state.revivedUsed = false;
-    state.nextGateDist = 150;
+    state.airJumps = 0; state.nextGateDist = 150;
     state.lastRingX = W * 0.2 + 260;
     state.lastObsX = W * 0.2 + 1550;
     state.lastLilyX = W * 0.2 + 1150;
@@ -466,25 +476,36 @@
     if (state.mode !== 'playing') return;
 
     const land = predictLanding();
-    if (!land) return;
-    const perfectWin = 0.2 + Math.min(0.1, (save.spinLv - 1) * 0.014);
-    const greatWin = 0.36 + Math.min(0.12, (save.spinLv - 1) * 0.016);
+    const perfectWin = 0.24 + Math.min(0.1, (save.spinLv - 1) * 0.014);
+    const greatWin = 0.4 + Math.min(0.12, (save.spinLv - 1) * 0.016);
 
-    if (land.t <= perfectWin) {
+    if (land && land.t <= perfectWin) {
       state.pendingQuality = 'perfect';
       el.tapGuideChip.hidden = true;
-      if (land.t <= 0.08) { triggerBounce('perfect'); state.pendingQuality = null; }
-    } else if (land.t <= greatWin) {
+      if (land.t <= 0.09) { triggerBounce('perfect'); state.pendingQuality = null; }
+      return;
+    }
+    if (land && land.t <= greatWin) {
       state.pendingQuality = 'great';
       el.tapGuideChip.hidden = true;
-    } else {
-      state.combo = 0;
-      el.comboBadge.hidden = true;
-      showJudge('너무 빨라요!', '#94a3b8');
+      return;
+    }
+
+    // 쿠키런/윈드런너 스타일: 공중에서 언제든 즉각 2단 점프!
+    if (state.airJumps < 2) {
+      state.airJumps++;
+      state.stone.vy = -245;
+      state.stone.vx = Math.min(980, state.stone.vx + 22);
+      state.stone.pitch = -0.22;
+      state.faceState = 'happy'; state.faceTimer = 0.25;
+      el.tapGuideChip.hidden = true;
+      showJudge(state.airJumps === 1 ? '✨ 점프!' : '🌟 2단 점프!', '#7dd3fc');
+      playTone(state.airJumps === 1 ? 587 : 784, 0.12, 'triangle', 0.14, 150);
     }
   }
 
   function triggerBounce(quality) {
+    state.airJumps = 0;
     const s = state.stone;
     const st = curStone();
     const pet = curPet();
@@ -822,45 +843,64 @@
     ctx.translate(-W * 0.5, -wY);
     if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
 
-    // 1. 100% 아티팩트 없는 순수 카툰 벡터 하늘 & 태양
+    // 1. 입체 그라데이션 하늘 & 글로우 태양 & 2톤 구름
     const zoneIdx = state.mode === 'playing' ? Math.floor(state.dist / 150) % 2 : 0;
     const sky = ctx.createLinearGradient(0, 0, 0, wY);
-    sky.addColorStop(0, zoneIdx === 0 ? sg.skyTop : '#818cf8');
-    sky.addColorStop(1, zoneIdx === 0 ? sg.skyBot : '#fbcfe8');
+    sky.addColorStop(0, zoneIdx === 0 ? '#0ea5e9' : '#6366f1');
+    sky.addColorStop(0.55, zoneIdx === 0 ? '#7dd3fc' : '#f472b6');
+    sky.addColorStop(1, zoneIdx === 0 ? '#fef3c7' : '#fde68a');
     ctx.fillStyle = sky;
     ctx.fillRect(-80, -80, W + 160, wY + 80);
 
-    // 둥근 해
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(W * 0.78, wY * 0.34, 46, 0, Math.PI * 2); ctx.fill();
+    // 글로우 태양
+    const sunGrad = ctx.createRadialGradient(W * 0.78, wY * 0.32, 10, W * 0.78, wY * 0.32, 95);
+    sunGrad.addColorStop(0, '#ffffff');
+    sunGrad.addColorStop(0.38, '#fef08a');
+    sunGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath(); ctx.arc(W * 0.78, wY * 0.32, 95, 0, Math.PI * 2); ctx.fill();
 
-    // 둥글둥글 카툰 구름 (패럴랙스)
+    // 입체 2톤 구름
     const cScroll = (state.camX * 0.08) % (W + 300);
     for (let i = -1; i < 4; i++) {
       const cx = i * 280 - cScroll + 120;
       const cy = wY * 0.22 + (i % 2) * 34;
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
       ctx.beginPath();
-      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-      ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2);
-      ctx.arc(cx + 46, cy, 22, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 4, 24, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy - 4, 28, 0, Math.PI * 2);
+      ctx.arc(cx + 46, cy + 4, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 23, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy - 8, 27, 0, Math.PI * 2);
+      ctx.arc(cx + 46, cy, 21, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 2. 원경·중경 파스텔 카툰 산맥
-    drawHillLayer(sg.hill1, 0.14, 110, 0.0045, wY);
-    drawHillLayer(sg.hill2, 0.26, 58, 0.007, wY);
+    // 2. 그라데이션 원경·중경 산맥
+    const h1 = ctx.createLinearGradient(0, wY - 120, 0, wY);
+    h1.addColorStop(0, zoneIdx === 0 ? '#60a5fa' : '#a855f7');
+    h1.addColorStop(1, zoneIdx === 0 ? '#bae6fd' : '#fbcfe8');
+    drawHillLayer(h1, 0.14, 110, 0.0045, wY);
 
-    // 3. 카툰 호수 수면
+    const h2 = ctx.createLinearGradient(0, wY - 70, 0, wY);
+    h2.addColorStop(0, zoneIdx === 0 ? '#10b981' : '#fb923c');
+    h2.addColorStop(1, zoneIdx === 0 ? '#6ee7b7' : '#fed7aa');
+    drawHillLayer(h2, 0.26, 58, 0.007, wY);
+
+    // 3. 입체 수면 & 물결 반짝임
     const wGrad = ctx.createLinearGradient(0, wY, 0, H + 80);
-    wGrad.addColorStop(0, sg.waterTop);
+    wGrad.addColorStop(0, '#38bdf8');
+    wGrad.addColorStop(0.25, sg.waterTop);
     wGrad.addColorStop(1, sg.waterBot);
     ctx.fillStyle = wGrad;
     ctx.fillRect(-80, wY, W + 160, H - wY + 80);
 
-    ctx.strokeStyle = '#e0f2fe';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-80, wY); ctx.lineTo(W + 80, wY); ctx.stroke();
+    // 수면 빛 반사 리본
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(-80, wY, W + 160, 5);
 
     // 4. 연꽃잎 발판 & 순풍 바람 & 장애물
     state.lilypads.forEach(l => {
@@ -1032,21 +1072,27 @@
   function drawSkippingStone(st) {
     const s = state.stone;
     const sx = state.mode === 'lobby' ? W * 0.5 : s.x - state.camX;
-    const sy = state.mode === 'lobby' ? waterY() - 62 + Math.sin(state.time * 2.4) * 8 : s.y;
+    const sy = state.mode === 'lobby' ? waterY() - 88 + Math.sin(state.time * 2.4) * 8 : s.y;
+    const scaleFactor = state.mode === 'lobby' ? 1.45 : 1.0;
 
     if (sy <= waterY() + 10) {
       const heightAbove = Math.max(0, waterY() - sy);
       ctx.fillStyle = `rgba(3, 10, 24, ${Math.max(0.12, 0.42 - heightAbove * 0.002)})`;
-      ctx.beginPath(); ctx.ellipse(sx, waterY() + 4, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx, waterY() + 4, 32 * scaleFactor, 8, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     ctx.save();
     ctx.translate(sx, sy);
+    ctx.scale(scaleFactor, scaleFactor);
     ctx.rotate(s.pitch);
 
-    // 포동포동 카툰 광물 캐릭터 몸통 (rx=34, ry=23)
-    ctx.fillStyle = st.color;
-    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 4.2;
+    // 3D 방사형 광택 그라데이션 몸통 (그림판 탈출!)
+    const bodyGrad = ctx.createRadialGradient(-10, -10, 4, 0, 0, 38);
+    bodyGrad.addColorStop(0, st.rim);
+    bodyGrad.addColorStop(0.55, st.color);
+    bodyGrad.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3.8;
     ctx.beginPath(); ctx.ellipse(0, 0, 34, 23, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
     // 광물별 특색 디테일!
@@ -1183,14 +1229,28 @@
     else if (state.mode === 'playing' || state.mode === 'launch') startBgm();
   };
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.dock-btn').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const tab = btn.dataset.tab;
+      const wasActive = btn.classList.contains('active') && !el.lobbyDrawer.hidden;
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (wasActive) {
+        el.lobbyDrawer.hidden = true;
+      } else {
+        btn.classList.add('active');
+        document.getElementById(`tab-${tab}`).classList.add('active');
+        el.drawerTitle.textContent = btn.dataset.title || '';
+        el.lobbyDrawer.hidden = false;
+      }
     };
   });
+  if (el.closeDrawerBtn) {
+    el.closeDrawerBtn.onclick = () => {
+      el.lobbyDrawer.hidden = true;
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+    };
+  }
 
   el.buyPower.onclick = () => {
     const cost = Math.floor(25 * Math.pow(1.45, save.powerLv - 1));

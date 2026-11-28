@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e1b4b" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Skip Rhythm — 카툰 러너 에디션</title>
+  <title>Skip Rhythm — 쿠키런 스타일 v16</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Outfit:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <div id="game-shell">
     <canvas id="gameCanvas"></canvas>
     <audio id="bgmAudio" src="assets/bgm_cheerful.mp3" loop preload="auto"></audio>
 
-    <!-- 상단 카툰 HUD -->
+    <!-- 상단 쿠키런식 글래스+골드 HUD -->
     <header class="top-hud">
       <div class="hud-left">
         <div class="pill-stat pearl-pill" title="보유 진주"><span>🫧</span><span id="pearlCount">0</span></div>
@@ -27,7 +27,7 @@
       </div>
 
       <div class="hud-center">
-        <div class="stage-tag" id="stageName">구간 1 · 파스텔 호수</div>
+        <div class="stage-tag" id="stageName">구간 1 · 에메랄드 호수</div>
         <div class="boss-track">
           <div class="boss-track-fill" id="bossProgressFill"></div>
           <span class="boss-track-label" id="bossProgressLabel">피버 게이지 0%</span>
@@ -47,7 +47,7 @@
         <div class="combo-badge" id="comboBadge" hidden><span id="comboVal">0</span>x COMBO</div>
         <div class="fever-pill" id="feverBanner" hidden>🔥 FEVER 2X</div>
       </div>
-      <div class="tap-guide-chip" id="tapGuideChip">수면 위 노란 원이 겹칠 때 탭!</div>
+      <div class="tap-guide-chip" id="tapGuideChip">화면 탭 = 2단 점프! · 수면 타이밍 = 슈퍼 가속</div>
     </div>
 
     <!-- 인게임 액티브 스킬 -->
@@ -71,29 +71,29 @@
       </div>
     </div>
 
-    <!-- 쿠키런/윈드런너 스타일 카툰 로비 -->
+    <!-- 쿠키런 스타일 로비 (중앙 무대 오픈 + 하단 도크 + 우측 대형 PLAY!) -->
     <section class="lobby-overlay" id="lobbyOverlay">
-      <div class="lobby-hero">
-        <div class="hero-badge">CARTOON RUNNER EDITION</div>
-        <h1 class="game-logo">SKIP<br /><span>RHYTHM</span></h1>
+      <div class="lobby-top-banner">
+        <div class="hero-badge">COOKIE RUNNER EDITION</div>
+        <h1 class="game-logo">SKIP <span>RHYTHM</span></h1>
         <div class="stage-selector">
-          <button class="stage-chip active" id="stBtn0">🌸 파스텔 호수</button>
-          <button class="stage-chip" id="stBtn1">🌅 노을 강변</button>
+          <button class="stage-chip active" id="stBtn0">💎 에메랄드 호수</button>
+          <button class="stage-chip" id="stBtn1">🌅 트와일라잇 강변</button>
         </div>
       </div>
 
-      <div class="lobby-actions">
-        <button class="btn-play-3d" id="playBtn"><span>▶</span> 달리기 시작!</button>
+      <!-- 중앙 선택된 캐릭터 요약 뱃지 -->
+      <div class="center-char-plate" id="centerCharPlate">
+        <span id="lobbyCharName">현무암</span>
+        <span class="plate-lv" id="lobbyCharLv">Lv.1</span>
+        <span class="plate-pet" id="lobbyPetBadge">💧 방울이</span>
       </div>
 
-      <div class="lobby-panel">
-        <div class="panel-tabs">
-          <button class="tab-btn active" data-tab="upgrade">⚡ 강화</button>
-          <button class="tab-btn" data-tab="gacha">🎁 뽑기</button>
-          <button class="tab-btn" data-tab="stones">💎 돌맹이(15)</button>
-          <button class="tab-btn" data-tab="pets">🐾 펫</button>
-          <button class="tab-btn" data-tab="rank">🏆 랭킹</button>
-          <button class="tab-btn" data-tab="shop">🛒 스킬</button>
+      <!-- 하단 드로어 (메뉴 클릭 시 열림) -->
+      <div class="lobby-drawer" id="lobbyDrawer" hidden>
+        <div class="drawer-head">
+          <span class="drawer-title" id="drawerTitle">⚡ 능력치 강화</span>
+          <button class="drawer-close" id="closeDrawerBtn">✕</button>
         </div>
 
         <div class="tab-content active" id="tab-upgrade">
@@ -129,7 +129,7 @@
           <div class="gacha-box">
             <div class="gacha-chest">🎁</div>
             <div class="gacha-info">
-              <div class="gacha-title">프리미엄 스톤 보물상자</div>
+              <div class="gacha-title">프리미엄 광물 보물상자</div>
               <div class="gacha-sub">RARE 45% · EPIC 30% · UNIQUE 17% · LEGENDARY 8%</div>
             </div>
             <button class="btn-gem-3d" id="drawGachaBtn">💎 30 뽑기</button>
@@ -141,8 +141,8 @@
           <div class="char-detail-card" id="charDetailCard">
             <div class="char-badge" id="charBadge">🪨</div>
             <div class="char-info">
-              <div class="char-title"><span id="charName">꼬마 강돌이</span> <span class="grade-tag" id="charGrade">COMMON</span> <span class="lv-tag" id="charLv">Lv.1</span></div>
-              <div class="char-skill" id="stoneFxDesc">고유 스킬: 기본 비거리 & 진주 +10%</div>
+              <div class="char-title"><span id="charName">현무암</span> <span class="grade-tag" id="charGrade">COMMON</span> <span class="lv-tag" id="charLv">Lv.1</span></div>
+              <div class="char-skill" id="stoneFxDesc">고유 스킬</div>
             </div>
             <button class="btn-buy-3d" id="upgradeCharBtn">🫧 <span id="costChar">40</span></button>
           </div>
@@ -177,15 +177,31 @@
           </div>
         </div>
       </div>
+
+      <!-- 하단 쿠키런식 도크 + 우측 대형 PLAY 버튼 -->
+      <div class="lobby-bottom-bar">
+        <div class="dock-btns">
+          <button class="dock-btn" data-tab="upgrade" data-title="⚡ 능력치 강화"><span>⚡</span><small>강화</small></button>
+          <button class="dock-btn" data-tab="gacha" data-title="🎁 보물상자 뽑기"><span>🎁</span><small>뽑기</small></button>
+          <button class="dock-btn" data-tab="stones" data-title="💎 광물 도감 (15종)"><span>💎</span><small>도감</small></button>
+          <button class="dock-btn" data-tab="pets" data-title="🐾 펫 동반자"><span>🐾</span><small>펫</small></button>
+          <button class="dock-btn" data-tab="rank" data-title="🏆 랭킹 보드"><span>🏆</span><small>랭킹</small></button>
+          <button class="dock-btn" data-tab="shop" data-title="🛒 스킬 상점"><span>🛒</span><small>스킬</small></button>
+        </div>
+        <button class="btn-play-cookie" id="playBtn">
+          <span class="play-tri">▶</span>
+          <span class="play-txt">PLAY!</span>
+        </button>
+      </div>
     </section>
 
     <!-- 뽑기 결과 모달 -->
     <section class="result-overlay" id="gachaModal" hidden>
       <div class="result-card gacha-card">
         <div class="result-ribbon" id="gachaGrade">LEGENDARY</div>
-        <div class="gacha-result-icon" id="gachaIcon">🐉</div>
-        <h2 class="gacha-result-name" id="gachaName">황금 용왕</h2>
-        <p class="gacha-result-desc" id="gachaDesc">진주 2배 + 보스 타격 2배!</p>
+        <div class="gacha-result-icon" id="gachaIcon">🌙</div>
+        <h2 class="gacha-result-name" id="gachaName">문스톤</h2>
+        <p class="gacha-result-desc" id="gachaDesc">고유 능력</p>
         <button class="btn-play-3d small" id="closeGachaBtn">확인</button>
       </div>
     </section>
@@ -223,6 +239,6 @@
     </section>
   </div>
 
-  <script src="game.js?v=15"></script>
+  <script src="game.js?v=16"></script>
 </body>
 </html>
