@@ -186,7 +186,7 @@
     gaugePos: 0, gaugeDir: 1,
     dist: 0, skips: 0, combo: 0, maxCombo: 0, ringsHit: 0, runPearls: 0, runGems: 0,
     feverTimer: 0, hyperTimer: 0, pendingQuality: null,
-    faceState: 'normal', faceTimer: 0,
+    faceState: 'normal', faceTimer: 0, sinkTimer: 0, bubbles: [],
     stone: { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, spinPhase: 0, spinSpeed: 18 },
     trail: [], ripples: [], drops: [], fxParts: [], rings: [], obstacles: [],
     lastRingX: 0, lastObsX: 0
@@ -305,8 +305,8 @@
     state.feverTimer = 0; state.hyperTimer = 0;
     state.camX = 0; state.camZoom = 1; state.zoomPunch = 0;
     state.gaugePos = 0.15; state.gaugeDir = 1; state.pendingQuality = null;
-    state.trail = []; state.ripples = []; state.drops = []; state.fxParts = []; state.rings = []; state.obstacles = [];
-    state.faceState = 'normal'; state.faceTimer = 0;
+    state.trail = []; state.ripples = []; state.drops = []; state.fxParts = []; state.rings = []; state.obstacles = []; state.bubbles = [];
+    state.faceState = 'normal'; state.faceTimer = 0; state.sinkTimer = 0;
     state.lastRingX = W * 0.2 + 260;
     state.lastObsX = W * 0.2 + 1650;
 
@@ -565,6 +565,26 @@
       state.stone.spinPhase += 8 * dt;
       return;
     }
+    if (state.mode === 'sinking') {
+      const s = state.stone;
+      state.sinkTimer -= dt;
+      s.vx *= 0.92;
+      s.vy = Math.min(180, s.vy + 180 * dt);
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.pitch += 1.4 * dt;
+      if (Math.random() < 0.45) {
+        state.bubbles.push({ x: s.x + (Math.random() - 0.5) * 20, y: s.y - 6, r: 3 + Math.random() * 4, life: 0.65 });
+      }
+      state.bubbles.forEach(b => { b.y -= 70 * dt; b.life -= dt; });
+      state.bubbles = state.bubbles.filter(b => b.life > 0 && b.y > waterY() - 6);
+      state.ripples.forEach(r => { r.rx += 95 * dt; r.ry += 28 * dt; r.alpha -= 1.25 * dt; });
+      state.ripples = state.ripples.filter(r => r.alpha > 0);
+      state.drops.forEach(d => { d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
+      state.drops = state.drops.filter(d => d.life > 0 && d.y < waterY() + 14);
+      if (state.sinkTimer <= 0) finishRun();
+      return;
+    }
     if (state.mode !== 'playing') return;
     if (state.hitStop > 0) { state.hitStop -= dt; return; }
 
@@ -662,8 +682,13 @@
     const wY = waterY();
     if (s.y >= wY && s.vy > 0) {
       if (s.vx < 105 && state.hyperTimer <= 0) {
-        spawnSplash(s.x, wY, 18, st.fx);
-        finishRun();
+        state.mode = 'sinking';
+        state.sinkTimer = 0.78;
+        state.faceState = 'ouch';
+        s.vy = 115;
+        spawnSplash(s.x, wY, 24, st.fx);
+        showJudge('💦 풍덩!', '#7dd3fc');
+        playTone(180, 0.28, 'sine', 0.16, -90);
         return;
       }
       const q = state.hyperTimer > 0 ? 'perfect' : (state.pendingQuality || 'auto');
@@ -860,6 +885,18 @@
     });
 
     drawSkippingStone(st);
+
+    // 물속 침수 시 수면 위 물결 덮개 & 뽀글뽀글 기포
+    if (state.mode === 'sinking' || state.stone.y > wY) {
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.42)';
+      ctx.fillRect(-80, wY, W + 160, H - wY + 80);
+      state.bubbles.forEach(b => {
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(b.x - state.camX, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+    }
 
     state.drops.forEach(d => {
       ctx.fillStyle = d.color;
