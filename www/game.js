@@ -8,6 +8,8 @@
   const hudPearls = document.getElementById("hudPearls");
   const hudBest = document.getElementById("hudBest");
   const sceneryBadge = document.getElementById("sceneryBadge");
+  const trackFill = document.getElementById("trackFill");
+  const trackBossIcon = document.getElementById("trackBossIcon");
   const comboBadge = document.getElementById("comboBadge");
   const soundBtn = document.getElementById("soundBtn");
   const feverWrap = document.getElementById("feverWrap");
@@ -21,7 +23,6 @@
 
   const promptOverlay = document.getElementById("promptOverlay");
   const titleCard = document.getElementById("titleCard");
-  const launchGaugeWrap = document.getElementById("launchGaugeWrap");
   const launchNeedle = document.getElementById("launchNeedle");
   const launchHint = document.getElementById("launchHint");
   const judgmentText = document.getElementById("judgmentText");
@@ -48,30 +49,28 @@
   const costSpin = document.getElementById("costSpin");
   const costPearl = document.getElementById("costPearl");
 
-  // AdMob / IAP integration hook for Play Store release
+  // AdMob / IAP hook for Play Store
   window.SkipRhythmAds = {
     isNativeAdReady: false,
     showRewardedDouble(onReward) {
-      // In Capacitor Android build, replace with AdMob Rewarded call
       onReward();
     },
   };
 
-  // Stones & Scenery
   const STONES = [
-    { id: "pebble", name: "매끈한 강돌", emoji: "🪨", cost: 0, bonusPower: 0, bonusSpin: 0, color: "#94a3b8", rim: "#e2e8f0", trail: "#bae6fd" },
-    { id: "slate", name: "납작한 청석", emoji: "💠", cost: 40, bonusPower: 0.12, bonusSpin: 0.08, color: "#38bdf8", rim: "#bae6fd", trail: "#7dd3fc" },
-    { id: "jade", name: "비취 옥돌", emoji: "🟢", cost: 120, bonusPower: 0.24, bonusSpin: 0.16, color: "#10b981", rim: "#a7f3d0", trail: "#6ee7b7" },
-    { id: "amber", name: "태양 호박석", emoji: "🟡", cost: 280, bonusPower: 0.36, bonusSpin: 0.24, color: "#f59e0b", rim: "#fde68a", trail: "#fcd34d" },
-    { id: "meteor", name: "별빛 운석", emoji: "☄️", cost: 600, bonusPower: 0.52, bonusSpin: 0.34, color: "#a855f7", rim: "#f0abfc", trail: "#e879f9" },
+    { id: "pebble", name: "매끈한 강돌", emoji: "🪨", cost: 0, bonusPower: 0, bonusSpin: 0, color: "#94a3b8", hi: "#f1f5f9", trail: "#bae6fd" },
+    { id: "slate", name: "납작한 청석", emoji: "💠", cost: 40, bonusPower: 0.12, bonusSpin: 0.08, color: "#0ea5e9", hi: "#e0f2fe", trail: "#38bdf8" },
+    { id: "jade", name: "비취 옥돌", emoji: "🟢", cost: 120, bonusPower: 0.24, bonusSpin: 0.16, color: "#10b981", hi: "#d1fae5", trail: "#34d399" },
+    { id: "amber", name: "태양 호박석", emoji: "🟡", cost: 280, bonusPower: 0.36, bonusSpin: 0.24, color: "#f59e0b", hi: "#fef3c7", trail: "#fbbf24" },
+    { id: "meteor", name: "별빛 운석", emoji: "☄️", cost: 600, bonusPower: 0.52, bonusSpin: 0.34, color: "#a855f7", hi: "#f3e8ff", trail: "#c084fc" },
   ];
 
   const SCENERIES = [
-    { min: 0, name: "🌅 아침 안개 호수", skyTop: "#1e3a8a", skyBot: "#fdba74", sun: "#fef08a", waterTop: "#1d4ed8", waterBot: "#082f49", hill: "#1e293b" },
-    { min: 80, name: "🌇 황금 노을 강변", skyTop: "#4c1d95", skyBot: "#fb7185", sun: "#fde047", waterTop: "#7c2d12", waterBot: "#1e1b4b", hill: "#2e1065" },
-    { min: 180, name: "🍁 붉은 단풍 계곡", skyTop: "#7f1d1d", skyBot: "#f59e0b", sun: "#fef3c7", waterTop: "#9a3412", waterBot: "#1c1917", hill: "#450a0a" },
-    { min: 300, name: "🌌 별빛 달밤 호수", skyTop: "#020617", skyBot: "#1e1b4b", sun: "#e2e8f0", waterTop: "#0f172a", waterBot: "#020617", hill: "#0f172a", stars: true },
-    { min: 450, name: "✨ 오로라 빙하 호수", skyTop: "#022c22", skyBot: "#0e7490", sun: "#a7f3d0", waterTop: "#155e75", waterBot: "#082f49", hill: "#064e3b", aurora: true },
+    { min: 0, name: "🌅 아침 안개 호수", skyTop: "#1e3a8a", skyBot: "#fdba74", sun: "#fef08a", waterTop: "#0284c7", waterBot: "#082f49", hillFar: "#334155", hillNear: "#1e293b" },
+    { min: 90, name: "🌇 황금 노을 강변", skyTop: "#4c1d95", skyBot: "#fb7185", sun: "#fde047", waterTop: "#be123c", waterBot: "#1e1b4b", hillFar: "#4c1d95", hillNear: "#2e1065" },
+    { min: 190, name: "🍁 붉은 단풍 계곡", skyTop: "#7f1d1d", skyBot: "#f59e0b", sun: "#fef3c7", waterTop: "#b45309", waterBot: "#1c1917", hillFar: "#7c2d12", hillNear: "#450a0a" },
+    { min: 310, name: "🌌 별빛 달밤 호수", skyTop: "#020617", skyBot: "#1e1b4b", sun: "#e2e8f0", waterTop: "#1e3a8a", waterBot: "#020617", hillFar: "#1e293b", hillNear: "#0f172a", stars: true },
+    { min: 450, name: "✨ 오로라 빙하 호수", skyTop: "#022c22", skyBot: "#0e7490", sun: "#a7f3d0", waterTop: "#0d9488", waterBot: "#082f49", hillFar: "#115e59", hillNear: "#064e3b", aurora: true },
   ];
 
   const BOSSES = [
@@ -80,7 +79,7 @@
     { name: "🐙 빙하 크라켄", emoji: "🐙", maxHp: 8, reward: 80, bodyColor: "#a855f7", accent: "#f43f5e" },
   ];
 
-  const SAVE_KEY = "skip_rhythm_v2";
+  const SAVE_KEY = "skip_rhythm_v3";
   let save = loadSave();
 
   function loadSave() {
@@ -89,7 +88,7 @@
       if (raw) return JSON.parse(raw);
     } catch (_) {}
     return {
-      pearls: 20,
+      pearls: 25,
       bestDist: 0,
       bestBounces: 0,
       upgrades: { power: 1, spin: 1, pearl: 1 },
@@ -109,7 +108,7 @@
   let audioCtx = null;
   let bgmTimer = null;
   let bgmStep = 0;
-  const BPM_NORMAL = 120; // 0.5s per beat
+  const BPM_NORMAL = 120;
   const BPM_FEVER = 140;
 
   function ensureAudio() {
@@ -122,12 +121,28 @@
     return audioCtx;
   }
 
+  function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.15) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
   function playKick(time, strong = true) {
     if (!audioCtx) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(strong ? 150 : 110, time);
+    osc.frequency.setValueAtTime(strong ? 155 : 110, time);
     osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
     gain.gain.setValueAtTime(strong ? 0.28 : 0.16, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
@@ -149,7 +164,7 @@
     filter.type = "highpass";
     filter.frequency.value = 6500;
     const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(open ? 0.08 : 0.045, time);
+    gain.gain.setValueAtTime(open ? 0.075 : 0.04, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + (open ? 0.08 : 0.035));
     src.connect(filter);
     filter.connect(gain);
@@ -174,13 +189,12 @@
       if (step % 2 === 0) playKick(now, step % 4 === 0);
       else playHiHat(now, step === 7);
 
-      // Melodic synth pulse
       const note = BGM_NOTES[step] * (feverActive ? 1.5 : 1);
       const osc = ctxA.createOscillator();
       const gain = ctxA.createGain();
       osc.type = feverActive ? "sawtooth" : "triangle";
       osc.frequency.setValueAtTime(note, now);
-      gain.gain.setValueAtTime(feverActive ? 0.06 : 0.05, now);
+      gain.gain.setValueAtTime(feverActive ? 0.06 : 0.045, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
       gain.connect(ctxA.destination);
@@ -198,22 +212,6 @@
       clearTimeout(bgmTimer);
       bgmTimer = null;
     }
-  }
-
-  function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.15) {
-    const ctxAudio = ensureAudio();
-    if (!ctxAudio) return;
-    const now = ctxAudio.currentTime;
-    const osc = ctxAudio.createOscillator();
-    const gain = ctxAudio.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(gainVal, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain);
-    gain.connect(ctxAudio.destination);
-    osc.start(now);
-    osc.stop(now + duration);
   }
 
   const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
@@ -268,19 +266,13 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // Game State (Vertical Scroll Perspective)
-  const STATE = {
-    IDLE: "idle",
-    CHARGING: "charging",
-    FLYING: "flying",
-    RESULT: "result",
-  };
+  const STATE = { IDLE: "idle", CHARGING: "charging", FLYING: "flying", RESULT: "result" };
   let state = STATE.IDLE;
 
   let chargeVal = 0;
   let chargeDir = 1;
+  let cameraX = 0;
   let distance = 0;
-  let scrollZ = 0;
   let bounces = 0;
   let combo = 0;
   let maxCombo = 0;
@@ -289,41 +281,45 @@
   let adDoubled = false;
 
   // Fever
-  let feverMeter = 0; // 0..100
+  let feverMeter = 0;
   let feverActive = false;
   let feverTimer = 0;
 
   // Boss
+  let prevBossDist = 0;
   let nextBossDist = 120;
   let bossIndex = 0;
-  let activeBoss = null; // { name, emoji, hp, maxHp, reward, bodyColor, accent, hitFlash, bob }
+  let activeBoss = null;
   let bossesDefeated = 0;
 
-  // Stone physics in vertical perspective
-  // x: screen X (center W/2 with gentle sway), zHeight: height above water (px), vz: vertical velocity
+  // Horizontal 2.5D Stone Physics
   const stone = {
-    x: 0,
-    swayPhase: 0,
-    zHeight: 0,
-    vz: 0,
-    forwardSpeed: 0,
+    worldX: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
     rot: 0,
-    rotSpeed: 0.22,
+    rotSpeed: 0.24,
     tappedThisBounce: false,
     tapQuality: null,
   };
 
   let ripples = [];
   let particles = [];
-  let trails = [];
-  let projectiles = []; // stone energy shots hitting boss
-  let waterLines = [];
+  let ribbon = []; // smooth trajectory ribbon points
+  let projectiles = [];
+  let clouds = [];
+  let waterBubbles = []; // floating pearl bubbles on water
   let shakeTime = 0;
   let shakePower = 0;
   let judgmentTimer = null;
 
-  for (let i = 0; i < 16; i++) {
-    waterLines.push({ p: i / 16, xOffset: (Math.random() - 0.5) * 0.8 });
+  for (let i = 0; i < 6; i++) {
+    clouds.push({ x: Math.random() * 1400, y: 50 + Math.random() * 120, w: 70 + Math.random() * 70, spd: 0.2 + Math.random() * 0.2 });
+  }
+
+  function waterY() {
+    return H * 0.68;
   }
 
   function currentStoneSpec() {
@@ -346,7 +342,7 @@
 
   function renderUI() {
     hudPearls.textContent = save.pearls.toLocaleString();
-    hudBest.textContent = `${save.bestDist}m (${save.bestBounces}회)`;
+    hudBest.textContent = `${save.bestDist}m`;
     soundBtn.textContent = save.sound ? "🔊" : "🔇";
 
     lvPower.textContent = `Lv.${save.upgrades.power}`;
@@ -400,9 +396,7 @@
     void judgmentText.offsetWidth;
     judgmentText.classList.add("show");
     clearTimeout(judgmentTimer);
-    judgmentTimer = setTimeout(() => {
-      judgmentText.classList.remove("show");
-    }, 620);
+    judgmentTimer = setTimeout(() => judgmentText.classList.remove("show"), 620);
   }
 
   function updateFeverUI() {
@@ -427,6 +421,14 @@
     bossFill.style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
   }
 
+  function updateTrackUI() {
+    const nextB = BOSSES[bossIndex % BOSSES.length];
+    trackBossIcon.textContent = nextB.emoji;
+    const span = Math.max(1, nextBossDist - prevBossDist);
+    const pct = Math.min(100, Math.max(0, ((distance - prevBossDist) / span) * 100));
+    trackFill.style.width = `${pct}%`;
+  }
+
   function bindUpgrade(btn, kind) {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -447,15 +449,15 @@
   soundBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     save.sound = !save.sound;
+    if (!save.sound) stopBGM();
     persistSave();
     renderUI();
   });
 
-  function spawnSplash(x, y, intensity = 1, isPerfect = false) {
-    // 3-layer expanding ripples
+  function spawnSplash(wx, y, intensity = 1, isPerfect = false) {
     for (let i = 0; i < 3; i++) {
       ripples.push({
-        x,
+        wx,
         y,
         r: 8 + i * 7,
         maxR: (42 + i * 24) * intensity,
@@ -463,19 +465,15 @@
         color: feverActive ? "#fde047" : isPerfect ? "#7dd3fc" : "#ffffff",
       });
     }
-    // V-shaped water droplets + sparks
     const count = Math.round((isPerfect ? 26 : 14) * intensity);
     for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const vx = side * (1.5 + Math.random() * 4.5) * intensity;
-      const vy = -(2.4 + Math.random() * 5.2) * intensity;
       const isSpark = (isPerfect || feverActive) && Math.random() > 0.45;
       particles.push({
-        x,
+        wx,
         y,
-        vx,
-        vy,
-        size: isSpark ? 3.5 + Math.random() * 2.5 : 2.2 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * 6.5 * intensity,
+        vy: -(2.4 + Math.random() * 5.2) * intensity,
+        size: isSpark ? 3.5 + Math.random() * 2.5 : 2 + Math.random() * 3,
         alpha: 1,
         color: isSpark ? (feverActive ? "#facc15" : "#38bdf8") : "#e0f2fe",
         gravity: isSpark ? 0.14 : 0.24,
@@ -483,12 +481,12 @@
     }
   }
 
-  function spawnBossExplosion(x, y) {
-    for (let i = 0; i < 42; i++) {
-      const ang = (Math.PI * 2 * i) / 42;
+  function spawnBossExplosion(wx, y) {
+    for (let i = 0; i < 40; i++) {
+      const ang = (Math.PI * 2 * i) / 40;
       const spd = 2.5 + Math.random() * 6.5;
       particles.push({
-        x,
+        wx,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
@@ -532,8 +530,8 @@
     state = STATE.FLYING;
     promptOverlay.classList.add("hidden");
 
+    cameraX = 0;
     distance = 0;
-    scrollZ = 0;
     bounces = 0;
     combo = 0;
     maxCombo = 0;
@@ -541,18 +539,22 @@
     adDoubled = false;
     feverActive = false;
     feverTimer = 0;
+    prevBossDist = 0;
     nextBossDist = 120;
     bossIndex = 0;
     activeBoss = null;
     bossesDefeated = 0;
     projectiles = [];
-    trails = [];
+    ribbon = [];
+    waterBubbles = [];
+    for (let i = 1; i <= 10; i++) {
+      waterBubbles.push({ wx: 420 + i * 380 + Math.random() * 180, collected: false });
+    }
 
-    stone.x = W / 2;
-    stone.swayPhase = 0;
-    stone.zHeight = 56;
-    stone.vz = 2.0;
-    stone.forwardSpeed = (8.4 + (powerLv - 1) * 0.65 + spec.bonusPower * 6.5) * qualityMult;
+    stone.worldX = 80;
+    stone.y = waterY() - 62;
+    stone.vx = (8.6 + (powerLv - 1) * 0.7 + spec.bonusPower * 6.5) * qualityMult;
+    stone.vy = -1.6;
     stone.rotSpeed = 0.24 + (spinLv - 1) * 0.02 + spec.bonusSpin * 0.15;
     stone.tappedThisBounce = false;
     stone.tapQuality = null;
@@ -560,16 +562,17 @@
     startBGM();
     updateFeverUI();
     updateBossUI();
+    updateTrackUI();
   }
 
   function handleRhythmTap() {
     if (state !== STATE.FLYING) return;
     if (stone.tappedThisBounce) return;
+    const distToWater = waterY() - stone.y;
 
-    // Height above water determines timing window (peak height ~30px)
-    if (stone.zHeight < 28 && stone.vz < 1.5) {
+    if (distToWater < 46 && stone.vy > -1.4) {
       stone.tappedThisBounce = true;
-      if (feverActive || stone.zHeight < 15) {
+      if (feverActive || distToWater < 22) {
         stone.tapQuality = "perfect";
         showJudgment(feverActive ? "🔥 FEVER SKIP!" : "✨ PERFECT!", "#fde047");
       } else {
@@ -585,7 +588,6 @@
     }
   }
 
-  // Input listeners
   canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     if (state === STATE.IDLE) startCharge();
@@ -613,6 +615,8 @@
   retryBtn.addEventListener("click", () => {
     resultModal.classList.add("hidden");
     state = STATE.IDLE;
+    cameraX = 0;
+    distance = 0;
     promptOverlay.classList.remove("hidden");
     titleCard.classList.remove("hidden");
     upgradeBar.classList.remove("hidden");
@@ -625,6 +629,7 @@
     feverMeter = 0;
     feverActive = false;
     updateFeverUI();
+    updateTrackUI();
     renderUI();
   });
 
@@ -651,9 +656,7 @@
     state = STATE.RESULT;
     stopBGM();
     playSplashFail();
-    const horizonY = H * 0.36;
-    const baseWaterY = H * 0.72;
-    spawnSplash(stone.x, baseWaterY, 1.5, false);
+    spawnSplash(stone.worldX, waterY(), 1.5, false);
 
     const pearlMult = 1 + (save.upgrades.pearl - 1) * 0.25;
     const earned = Math.max(2, Math.round((bounces * 2 + distance * 0.08) * pearlMult)) + runPearls;
@@ -687,43 +690,41 @@
   function update(dt) {
     if (state === STATE.CHARGING) {
       chargeVal += chargeDir * dt * 1.65;
-      if (chargeVal >= 1) {
-        chargeVal = 1;
-        chargeDir = -1;
-      } else if (chargeVal <= 0) {
-        chargeVal = 0;
-        chargeDir = 1;
-      }
+      if (chargeVal >= 1) { chargeVal = 1; chargeDir = -1; }
+      else if (chargeVal <= 0) { chargeVal = 0; chargeDir = 1; }
       launchNeedle.style.left = `${(chargeVal * 100).toFixed(1)}%`;
     }
 
     if (state === STATE.FLYING) {
       const spinLv = save.upgrades.spin;
       const spec = currentStoneSpec();
-      const speedMult = feverActive ? 1.55 : 1;
-
-      scrollZ += stone.forwardSpeed * speedMult * 2.2;
-      distance = Math.floor(scrollZ / 10);
-
-      // Gentle horizontal sway
-      stone.swayPhase += dt * 2.1;
-      stone.x = W / 2 + Math.sin(stone.swayPhase) * Math.min(46, W * 0.09);
-
-      // Vertical Z height physics synced to BGM beat (0.5s normal, 0.428s fever)
-      const gPerFrame = 0.26;
       const frameScale = dt * 60;
-      stone.vz -= gPerFrame * frameScale;
-      stone.zHeight += stone.vz * frameScale;
+      const speedMult = feverActive ? 1.45 : 1;
+
+      // Beat-synced horizontal parabola physics
+      const gPerFrame = 0.28;
+      stone.vy += gPerFrame * frameScale;
+      stone.worldX += stone.vx * speedMult * frameScale;
+      stone.y += stone.vy * frameScale;
       stone.rot += stone.rotSpeed * speedMult * frameScale;
 
-      // Trail
-      const baseWaterY = H * 0.72;
-      trails.push({
-        x: stone.x,
-        y: baseWaterY - stone.zHeight,
-        r: feverActive ? 11 : 8,
-        alpha: 0.75,
-        color: feverActive ? `hsl(${(Date.now() / 6) % 360}, 95%, 65%)` : spec.trail,
+      const targetCam = stone.worldX - W * 0.26;
+      cameraX += (targetCam - cameraX) * 0.16;
+      distance = Math.max(0, Math.floor((stone.worldX - 80) / 14));
+
+      // Ribbon trajectory
+      ribbon.push({ wx: stone.worldX, y: stone.y, alpha: 0.85, color: feverActive ? `hsl(${(Date.now() / 5) % 360}, 95%, 65%)` : spec.trail });
+      if (ribbon.length > 26) ribbon.shift();
+
+      // Collect floating pearl bubbles
+      waterBubbles.forEach((b) => {
+        if (!b.collected && Math.abs(stone.worldX - b.wx) < 34 && Math.abs(stone.y - (waterY() - 18)) < 36) {
+          b.collected = true;
+          runPearls += 3;
+          playTone(880, 0.12, "sine", 0.14);
+          showJudgment("+3 🫧", "#7dd3fc");
+          spawnSplash(b.wx, waterY(), 0.7, true);
+        }
       });
 
       // Fever timer
@@ -737,23 +738,23 @@
         updateFeverUI();
       }
 
-      // Boss spawn check
+      // Boss check
       if (!activeBoss && distance >= nextBossDist) {
         spawnNextBoss();
       }
-
       if (activeBoss) {
         activeBoss.bob += dt * 3;
         if (activeBoss.hitFlash > 0) activeBoss.hitFlash -= dt * 4;
       }
 
-      // Check water contact
-      if (stone.zHeight <= 0) {
-        stone.zHeight = 0;
+      // Water contact
+      const wy = waterY();
+      if (stone.y >= wy) {
+        stone.y = wy;
         const speedLoss = Math.max(0.45, 0.9 - (spinLv - 1) * 0.03 - spec.bonusSpin * 0.18);
-        const minSpeed = 1.9;
+        const minSpeed = 2.0;
 
-        if (stone.forwardSpeed < minSpeed && !feverActive) {
+        if (stone.vx < minSpeed && !feverActive) {
           finishRun();
           return;
         }
@@ -770,19 +771,18 @@
         }
 
         const pearlBonusBase = feverActive ? 2 : 1;
-        // Exact beat-synced bounce velocity so next touch lands on the BGM beat!
         const beatFrames = (60 / (feverActive ? BPM_FEVER : BPM_NORMAL)) * 60;
-        const beatSyncedVz = 0.5 * 0.26 * beatFrames; // ~7.8 normal, ~6.7 fever
+        const beatSyncedVy = -(0.5 * gPerFrame * beatFrames); // ~ -4.2 normal
 
         if (quality === "perfect") {
           combo += 1;
           maxCombo = Math.max(maxCombo, combo);
-          stone.vz = beatSyncedVz * 1.04;
-          stone.forwardSpeed = Math.min(20, stone.forwardSpeed * 1.04 + 0.25);
+          stone.vy = beatSyncedVy * 1.05;
+          stone.vx = Math.min(22, stone.vx * 1.04 + 0.28);
           runPearls += 2 * pearlBonusBase;
           shakeTime = 0.16;
-          shakePower = 6.5;
-          spawnSplash(stone.x, baseWaterY, 1.45, true);
+          shakePower = 6;
+          spawnSplash(stone.worldX, wy, 1.45, true);
           playSkipSound(combo, "perfect");
 
           if (!feverActive) {
@@ -798,12 +798,12 @@
         } else if (quality === "good") {
           combo += 1;
           maxCombo = Math.max(maxCombo, combo);
-          stone.vz = beatSyncedVz;
-          stone.forwardSpeed = Math.max(minSpeed, stone.forwardSpeed * 0.97);
+          stone.vy = beatSyncedVy;
+          stone.vx = Math.max(minSpeed, stone.vx * 0.97);
           runPearls += 1 * pearlBonusBase;
           shakeTime = 0.08;
           shakePower = 3;
-          spawnSplash(stone.x, baseWaterY, 1.1, false);
+          spawnSplash(stone.worldX, wy, 1.1, false);
           playSkipSound(combo, "good");
 
           if (!feverActive) {
@@ -817,19 +817,19 @@
             updateFeverUI();
           }
         } else {
-          stone.vz = beatSyncedVz * 0.88;
-          stone.forwardSpeed *= speedLoss;
-          spawnSplash(stone.x, baseWaterY, 0.8, false);
+          stone.vy = beatSyncedVy * 0.88;
+          stone.vx *= speedLoss;
+          spawnSplash(stone.worldX, wy, 0.85, false);
           playSkipSound(0, "auto");
         }
 
-        // Attack boss if active and rhythm succeeded
         if (activeBoss && (quality === "perfect" || quality === "good" || feverActive)) {
           const dmg = (quality === "perfect" ? 2 : 1) * (feverActive ? 2 : 1);
           projectiles.push({
-            x: stone.x,
-            y: baseWaterY - 12,
-            targetY: H * 0.43,
+            x: stone.worldX - cameraX,
+            y: wy - 14,
+            targetX: W * 0.82,
+            targetY: wy - 48,
             dmg,
             color: feverActive ? "#fde047" : "#38bdf8",
           });
@@ -847,13 +847,15 @@
       hudDistance.textContent = `${distance}m`;
       hudBounces.textContent = `${bounces}`;
       sceneryBadge.textContent = currentScenery().name;
+      updateTrackUI();
     }
 
-    // Update projectiles toward boss
+    // Update projectiles hitting boss
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
-      p.y -= 13;
-      if (p.y <= p.targetY) {
+      p.x += (p.targetX - p.x) * 0.22;
+      p.y += (p.targetY - p.y) * 0.22;
+      if (Math.hypot(p.targetX - p.x, p.targetY - p.y) < 18) {
         if (activeBoss) {
           activeBoss.hp = Math.max(0, activeBoss.hp - p.dmg);
           activeBoss.hitFlash = 1;
@@ -861,13 +863,15 @@
           shakePower = 6;
           if (activeBoss.hp <= 0) {
             playBossHitSound(true);
-            spawnBossExplosion(W / 2, H * 0.43);
+            spawnBossExplosion(cameraX + W * 0.82, waterY() - 48);
             runPearls += activeBoss.reward;
             bossesDefeated += 1;
             showJudgment(`💥 ${activeBoss.name} 격파! +${activeBoss.reward}🫧`, "#4ade80");
             activeBoss = null;
+            prevBossDist = distance;
             nextBossDist = distance + 130;
             updateBossUI();
+            updateTrackUI();
           } else {
             playBossHitSound(false);
             updateBossUI();
@@ -877,215 +881,245 @@
       }
     }
 
-    // Update ripples & particles & trails
+    // Update ripples, particles, ribbon, clouds
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
       rp.r += 1.6;
-      rp.alpha -= 0.026;
+      rp.alpha -= 0.025;
       if (rp.alpha <= 0 || rp.r >= rp.maxR) ripples.splice(i, 1);
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
-      pt.x += pt.vx;
+      pt.wx += pt.vx;
       pt.y += pt.vy;
       pt.vy += pt.gravity;
       pt.alpha -= 0.026;
       if (pt.alpha <= 0) particles.splice(i, 1);
     }
 
-    for (let i = trails.length - 1; i >= 0; i--) {
-      const tr = trails[i];
-      tr.alpha -= 0.07;
-      tr.r *= 0.94;
-      if (tr.alpha <= 0) trails.splice(i, 1);
-    }
+    ribbon.forEach((r) => { r.alpha *= 0.92; });
+    clouds.forEach((c) => {
+      c.x -= c.spd;
+      if (c.x + c.w < 0) c.x = W + 100;
+    });
 
     if (shakeTime > 0) shakeTime -= dt;
+  }
 
-    // Scroll perspective water lines toward bottom
-    const scrollStep = state === STATE.FLYING ? stone.forwardSpeed * (feverActive ? 0.0045 : 0.003) : 0.0007;
-    waterLines.forEach((wl) => {
-      wl.p += scrollStep;
-      if (wl.p >= 1) {
-        wl.p = 0.02;
-        wl.xOffset = (Math.random() - 0.5) * 0.85;
-      }
-    });
+  function drawMountains(yBase, amp, freq, color, parallax) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, yBase);
+    const offset = cameraX * parallax;
+    for (let x = 0; x <= W + 24; x += 24) {
+      const h = Math.sin((x + offset) * freq) * amp + Math.cos((x + offset) * freq * 0.45) * (amp * 0.6);
+      ctx.lineTo(x, yBase - Math.abs(h) - 18);
+    }
+    ctx.lineTo(W, yBase);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function draw() {
     ctx.save();
     if (shakeTime > 0) {
-      const dx = (Math.random() - 0.5) * shakePower * 2;
-      const dy = (Math.random() - 0.5) * shakePower * 2;
-      ctx.translate(dx, dy);
+      ctx.translate((Math.random() - 0.5) * shakePower * 2, (Math.random() - 0.5) * shakePower * 2);
     }
 
+    const wy = waterY();
     const sc = currentScenery();
-    const horizonY = H * 0.36;
 
-    // 1. Sky Gradient (glows gold/aurora during fever)
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    // 1. Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, wy);
     skyGrad.addColorStop(0, feverActive ? "#312e81" : sc.skyTop);
     skyGrad.addColorStop(1, feverActive ? "#f59e0b" : sc.skyBot);
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, horizonY);
+    ctx.fillRect(0, 0, W, wy);
 
-    // Stars / Aurora
     if (sc.stars) {
       ctx.fillStyle = "rgba(255,255,255,0.75)";
-      for (let i = 0; i < 34; i++) {
-        const sx = (i * 97) % W;
-        const sy = (i * 53) % (horizonY * 0.8);
-        ctx.fillRect(sx, sy, 2, 2);
+      for (let i = 0; i < 36; i++) {
+        ctx.fillRect(((i * 97 - cameraX * 0.02) % W + W) % W, (i * 53) % (wy * 0.72), 2, 2);
       }
     }
     if (sc.aurora || feverActive) {
-      ctx.fillStyle = feverActive ? "rgba(250, 204, 21, 0.22)" : "rgba(52, 211, 153, 0.22)";
+      ctx.fillStyle = feverActive ? "rgba(250, 204, 21, 0.22)" : "rgba(52, 211, 153, 0.2)";
       ctx.beginPath();
-      ctx.ellipse(W * 0.5, horizonY * 0.4, W * 0.45, 42, 0.1, 0, Math.PI * 2);
+      ctx.ellipse(W * 0.5, wy * 0.35, W * 0.48, 42, 0.08, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Sun / Moon centered on horizon
+    // Sun / Moon with soft glow
+    const sunX = W * 0.74;
+    const sunY = wy * 0.4;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 80);
+    sunGlow.addColorStop(0, sc.sun);
+    sunGlow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 80, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = sc.sun;
     ctx.beginPath();
-    ctx.arc(W * 0.5, horizonY - 26, 32, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // Distant mountains on left & right framing the vertical river/lake
-    ctx.fillStyle = sc.hill;
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY);
-    ctx.lineTo(W * 0.16, horizonY - 46);
-    ctx.lineTo(W * 0.36, horizonY - 14);
-    ctx.lineTo(W * 0.64, horizonY - 14);
-    ctx.lineTo(W * 0.84, horizonY - 52);
-    ctx.lineTo(W, horizonY);
-    ctx.closePath();
-    ctx.fill();
+    // Soft clouds
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    clouds.forEach((c) => {
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.5, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-    // 2. Vertical Perspective Water
-    const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+    // 2. Dual Parallax Mountains
+    drawMountains(wy, 42, 0.004, sc.hillFar, 0.1);
+    drawMountains(wy, 28, 0.0085, sc.hillNear, 0.24);
+
+    // 3. Water & Shining Reflections
+    const waterGrad = ctx.createLinearGradient(0, wy, 0, H);
     waterGrad.addColorStop(0, feverActive ? "#b45309" : sc.waterTop);
     waterGrad.addColorStop(1, sc.waterBot);
     ctx.fillStyle = waterGrad;
-    ctx.fillRect(0, horizonY, W, H - horizonY);
+    ctx.fillRect(0, wy, W, H - wy);
 
-    // Center sun reflection path
-    const refGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-    refGrad.addColorStop(0, "rgba(254, 240, 138, 0.35)");
-    refGrad.addColorStop(1, "rgba(254, 240, 138, 0.02)");
+    // Sun reflection column on water
+    const refGrad = ctx.createLinearGradient(0, wy, 0, H);
+    refGrad.addColorStop(0, "rgba(254, 240, 138, 0.3)");
+    refGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
     ctx.fillStyle = refGrad;
     ctx.beginPath();
-    ctx.moveTo(W * 0.44, horizonY);
-    ctx.lineTo(W * 0.56, horizonY);
-    ctx.lineTo(W * 0.72, H);
-    ctx.lineTo(W * 0.28, H);
+    ctx.moveTo(sunX - 28, wy);
+    ctx.lineTo(sunX + 28, wy);
+    ctx.lineTo(sunX + 75, H);
+    ctx.lineTo(sunX - 75, H);
     ctx.closePath();
     ctx.fill();
 
-    // Scrolling perspective wave streaks
-    waterLines.forEach((wl) => {
-      const perspective = wl.p * wl.p; // accelerate toward bottom
-      const y = horizonY + perspective * (H - horizonY);
-      const x = W * 0.5 + wl.xOffset * W * (0.2 + perspective * 0.85);
-      const len = 18 + perspective * 72;
-      ctx.strokeStyle = `rgba(255, 255, 255, ${0.08 + perspective * 0.22})`;
-      ctx.lineWidth = 1 + perspective * 1.8;
+    // Moving surface shimmer lines
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 1.5;
+    for (let row = 0; row < 4; row++) {
+      const ly = wy + 16 + row * 34;
+      for (let i = 0; i < 6; i++) {
+        const lx = (((i * 220 - cameraX * (0.65 + row * 0.15)) % (W + 180)) + (W + 180)) % (W + 180) - 90;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + 46 + row * 12, ly);
+        ctx.stroke();
+      }
+    }
+
+    // Floating Bonus Pearl Bubbles on water
+    waterBubbles.forEach((b) => {
+      if (b.collected) return;
+      const sx = b.wx - cameraX;
+      if (sx < -40 || sx > W + 40) return;
+      const by = wy - 14 + Math.sin(Date.now() / 300 + b.wx) * 4;
+      ctx.fillStyle = "rgba(125, 211, 252, 0.25)";
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x - len / 2, y);
-      ctx.lineTo(x + len / 2, y);
+      ctx.arc(sx, by, 14, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🫧", sx, by + 1);
     });
 
-    // 3. Draw Boss on horizon water if active
+    // 4. Boss on right side of water
     if (activeBoss) {
-      const bx = W * 0.5;
-      const by = horizonY + 52 + Math.sin(activeBoss.bob) * 6;
+      const bx = W * 0.82;
+      const by = wy - 44 + Math.sin(activeBoss.bob) * 6;
       ctx.save();
       ctx.translate(bx, by);
-      // Boss shadow
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath();
-      ctx.ellipse(0, 28, 56, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 42, 48, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Boss aura
       ctx.fillStyle = activeBoss.hitFlash > 0 ? "#ffffff" : activeBoss.bodyColor;
       ctx.strokeStyle = activeBoss.accent;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 40, 0, Math.PI * 2);
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = "44px sans-serif";
+      ctx.font = "42px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(activeBoss.emoji, 0, 2);
       ctx.restore();
     }
 
-    // 4. Ripples
+    // 5. Ripples
     ripples.forEach((rp) => {
+      const sx = rp.wx - cameraX;
       ctx.strokeStyle = rp.color;
       ctx.globalAlpha = Math.max(0, rp.alpha);
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.34, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, rp.y + 4, rp.r, rp.r * 0.26, 0, 0, Math.PI * 2);
       ctx.stroke();
     });
     ctx.globalAlpha = 1;
 
-    // 5. Trails
-    trails.forEach((tr) => {
-      ctx.globalAlpha = Math.max(0, tr.alpha * 0.6);
-      ctx.fillStyle = tr.color;
-      ctx.beginPath();
-      ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    // 6. Smooth Ribbon Trail
+    if (ribbon.length > 1) {
+      for (let i = 1; i < ribbon.length; i++) {
+        const p0 = ribbon[i - 1];
+        const p1 = ribbon[i];
+        ctx.strokeStyle = p1.color;
+        ctx.globalAlpha = Math.max(0, p1.alpha * 0.65);
+        ctx.lineWidth = (i / ribbon.length) * (feverActive ? 14 : 9);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p0.wx - cameraX, p0.y);
+        ctx.lineTo(p1.wx - cameraX, p1.y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
 
-    // 6. Projectiles hitting boss
+    // 7. Projectiles
     projectiles.forEach((p) => {
       ctx.fillStyle = p.color;
       ctx.shadowColor = p.color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
     });
 
-    // 7. Stone & Rhythm Target Ring
+    // 8. Stone & Rhythm Target Ring
     const spec = currentStoneSpec();
-    const baseWaterY = H * 0.72;
-    const drawX = state === STATE.IDLE || state === STATE.CHARGING ? W / 2 : stone.x;
-    const drawZ = state === STATE.IDLE || state === STATE.CHARGING ? 22 : stone.zHeight;
-    const drawY = baseWaterY - drawZ;
+    const drawX = state === STATE.IDLE || state === STATE.CHARGING ? W * 0.24 : stone.worldX - cameraX;
+    const drawY = state === STATE.IDLE || state === STATE.CHARGING ? wy - 44 : stone.y;
 
-    // Water shadow + Rhythm target ring
-    const shadowAlpha = Math.max(0.15, 0.6 - drawZ * 0.005);
-    const shadowScale = Math.max(0.5, 1.15 - drawZ * 0.004);
-    ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+    // Water shadow
+    const distToW = Math.max(0, wy - drawY);
+    ctx.fillStyle = `rgba(0,0,0,${Math.max(0.15, 0.55 - distToW * 0.004)})`;
     ctx.beginPath();
-    ctx.ellipse(drawX, baseWaterY, 16 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(drawX, wy + 2, 16, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (state === STATE.FLYING && drawZ < 29 && stone.vz < 1.6 && !stone.tappedThisBounce) {
-      const ringScale = 1 + (drawZ / 29) * 1.9;
-      const inPerfect = drawZ < 15 || feverActive;
-      ctx.strokeStyle = inPerfect ? "#fde047" : "#38bdf8";
-      ctx.lineWidth = inPerfect ? 3.5 : 2.2;
+    if (state === STATE.FLYING && distToW < 46 && stone.vy > -1.4 && !stone.tappedThisBounce) {
+      const ringScale = 1 + (distToW / 46) * 1.8;
+      const inPerf = distToW < 22 || feverActive;
+      ctx.strokeStyle = inPerf ? "#fde047" : "#38bdf8";
+      ctx.lineWidth = inPerf ? 3.5 : 2.2;
       ctx.beginPath();
-      ctx.ellipse(drawX, baseWaterY, 26 * ringScale, 10 * ringScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(drawX, wy + 2, 24 * ringScale, 8 * ringScale, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Draw stone
+    // Draw glossy 2.5D stone
     ctx.save();
     ctx.translate(drawX, drawY);
     ctx.rotate(stone.rot);
@@ -1093,21 +1127,25 @@
       ctx.shadowColor = "#fde047";
       ctx.shadowBlur = 18;
     }
-    ctx.fillStyle = spec.color;
-    ctx.strokeStyle = spec.rim;
-    ctx.lineWidth = 2.5;
+    const stGrad = ctx.createLinearGradient(-16, -9, 16, 9);
+    stGrad.addColorStop(0, spec.hi);
+    stGrad.addColorStop(0.55, spec.color);
+    stGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = stGrad;
+    ctx.strokeStyle = spec.hi;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 17, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 17, 9.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    // 8. Splash & Spark Particles
+    // 9. Particles
     particles.forEach((pt) => {
       ctx.globalAlpha = Math.max(0, pt.alpha);
       ctx.fillStyle = pt.color;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.arc(pt.wx - cameraX, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.globalAlpha = 1;
@@ -1126,5 +1164,6 @@
 
   renderUI();
   updateFeverUI();
+  updateTrackUI();
   requestAnimationFrame(loop);
 })();
