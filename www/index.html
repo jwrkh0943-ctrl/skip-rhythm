@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Outfit:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <div id="game-shell">
@@ -30,8 +30,8 @@
         <div class="stage-tag" id="stageName">STAGE 1 · 아침 안개 호수</div>
         <div class="boss-track">
           <div class="boss-track-fill" id="bossProgressFill"></div>
-          <span class="boss-track-label" id="bossProgressLabel">보스까지 120m</span>
-          <span class="boss-track-icon">🐉</span>
+          <span class="boss-track-label" id="bossProgressLabel">피버 게이지 0%</span>
+          <span class="boss-track-icon">🔥</span>
         </div>
       </div>
 
@@ -50,22 +50,13 @@
       <div class="tap-guide-chip" id="tapGuideChip">수면 위 노란 원이 겹칠 때 탭!</div>
     </div>
 
-    <!-- 보스 HP -->
-    <div class="boss-hp-wrap" id="bossHpWrap" hidden>
-      <div class="boss-hp-top">
-        <span id="bossHpTitle">🐉 고대 수룡</span>
-        <span id="bossHpCnt">3 / 3</span>
-      </div>
-      <div class="boss-hp-bar"><div class="boss-hp-fill" id="bossHpFill"></div></div>
-    </div>
-
     <!-- 인게임 액티브 스킬 -->
     <div class="skill-dock" id="skillDock" hidden>
       <button class="skill-btn" id="skillHyperBtn">
         <span class="sk-ico">⚡</span><span class="sk-name">하이퍼 스핀</span><span class="sk-cnt" id="cntHyper">2</span>
       </button>
       <button class="skill-btn meteor" id="skillMeteorBtn">
-        <span class="sk-ico">🔥</span><span class="sk-name">메테오 타격</span><span class="sk-cnt" id="cntMeteor">2</span>
+        <span class="sk-ico">🌟</span><span class="sk-name">스타 버스트</span><span class="sk-cnt" id="cntMeteor">2</span>
       </button>
     </div>
 
@@ -171,10 +162,10 @@
               <button class="btn-gem-3d small" id="buyHyperBtn">💎 15</button>
             </div>
             <div class="upg-card">
-              <div class="upg-icon">🔥</div>
+              <div class="upg-icon">🌟</div>
               <div class="upg-info">
-                <div class="upg-name">메테오 타격 충전 <span class="lv-tag" id="shopMeteorCnt">보유 2</span></div>
-                <div class="upg-desc">보스 즉시 2타격 + 진주 보너스</div>
+                <div class="upg-name">스타 버스트 충전 <span class="lv-tag" id="shopMeteorCnt">보유 2</span></div>
+                <div class="upg-desc">즉시 피버 타임 발동 + 진주 +30</div>
               </div>
               <button class="btn-gem-3d small" id="buyMeteorBtn">💎 20</button>
             </div>
@@ -202,7 +193,7 @@
         <div class="result-new" id="resNewBest" hidden>🎉 NEW BEST RECORD!</div>
         <div class="result-stats">
           <div class="res-box"><span>랭킹 포인트</span><strong id="resPoints">0 PT</strong></div>
-          <div class="res-box"><span>링 / 콤보</span><strong id="resCombo">0 / 0x</strong></div>
+          <div class="res-box"><span>별 / 콤보</span><strong id="resCombo">0 / 0x</strong></div>
           <div class="res-box"><span>획득 진주</span><strong id="resPearls">+0 🫧</strong></div>
           <div class="res-box highlight"><span>획득 다이아</span><strong id="resGems">+0 💎</strong></div>
         </div>
@@ -214,6 +205,6 @@
     </section>
   </div>
 
-  <script src="game.js?v=11"></script>
+  <script src="game.js?v=12"></script>
 </body>
 </html>

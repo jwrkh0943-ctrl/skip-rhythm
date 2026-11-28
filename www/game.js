@@ -32,8 +32,8 @@
   ];
 
   const STAGES = [
-    { name: 'STAGE 1 · 아침 안개 호수', boss: '🐉 고대 수룡', bossHp: 3, bossColor: '#10b981' },
-    { name: 'STAGE 2 · 황금 노을 협곡', boss: '🐙 심해 크라켄', bossHp: 5, bossColor: '#f43f5e' }
+    { name: 'STAGE 1 · 아침 안개 호수' },
+    { name: 'STAGE 2 · 황금 노을 협곡' }
   ];
 
   let save = loadSave();
@@ -86,10 +86,6 @@
     comboVal: document.getElementById('comboVal'),
     feverBanner: document.getElementById('feverBanner'),
     tapGuideChip: document.getElementById('tapGuideChip'),
-    bossHpWrap: document.getElementById('bossHpWrap'),
-    bossHpTitle: document.getElementById('bossHpTitle'),
-    bossHpCnt: document.getElementById('bossHpCnt'),
-    bossHpFill: document.getElementById('bossHpFill'),
     skillDock: document.getElementById('skillDock'),
     skillHyperBtn: document.getElementById('skillHyperBtn'),
     skillMeteorBtn: document.getElementById('skillMeteorBtn'),
@@ -191,8 +187,8 @@
     dist: 0, skips: 0, combo: 0, maxCombo: 0, ringsHit: 0, runPearls: 0, runGems: 0,
     feverTimer: 0, hyperTimer: 0, pendingQuality: null,
     stone: { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, spinPhase: 0, spinSpeed: 18 },
-    trail: [], ripples: [], drops: [], fxParts: [], rings: [], shots: [],
-    boss: null, nextBossAt: 120, lastRingX: 0
+    trail: [], ripples: [], drops: [], fxParts: [], rings: [],
+    lastRingX: 0
   };
 
   function resize() {
@@ -308,8 +304,8 @@
     state.feverTimer = 0; state.hyperTimer = 0;
     state.camX = 0; state.camZoom = 1; state.zoomPunch = 0;
     state.gaugePos = 0.15; state.gaugeDir = 1; state.pendingQuality = null;
-    state.trail = []; state.ripples = []; state.drops = []; state.fxParts = []; state.rings = []; state.shots = [];
-    state.boss = null; state.nextBossAt = 120; state.lastRingX = W * 0.2 + 320;
+    state.trail = []; state.ripples = []; state.drops = []; state.fxParts = []; state.rings = [];
+    state.lastRingX = W * 0.2 + 320;
 
     state.stone.x = W * 0.2;
     state.stone.y = waterY() - 95;
@@ -319,7 +315,6 @@
     el.resultOverlay.hidden = true;
     el.launchWrap.hidden = false;
     el.ingameScoreWrap.hidden = true;
-    el.bossHpWrap.hidden = true;
     el.skillDock.hidden = true;
     startBgm();
   }
@@ -349,8 +344,8 @@
 
   function spawnRingsAhead() {
     while (state.lastRingX < state.stone.x + W + 400) {
-      state.rings.push({ x: state.lastRingX, y: waterY() - 52 - Math.random() * 78, r: 26, passed: false });
-      state.lastRingX += 320 + Math.random() * 180;
+      state.rings.push({ x: state.lastRingX, y: waterY() - 80 - Math.random() * 85, r: 14, passed: false });
+      state.lastRingX += 290 + Math.random() * 170;
     }
   }
 
@@ -447,10 +442,6 @@
     el.comboBadge.hidden = state.combo <= 1;
     el.comboVal.textContent = state.combo;
 
-    if (state.boss && (quality === 'perfect' || quality === 'great')) {
-      const dmg = st.id === 'dragon' ? 2 : 1;
-      state.shots.push({ x: s.x - state.camX, y: wY - 8, tx: W * 0.82, ty: wY - 52, t: 0, dmg, color: st.fx });
-    }
     spawnSplash(s.x, wY, quality === 'perfect' ? 22 : 12, st.fx);
     playSkipSfx(quality);
   }
@@ -507,7 +498,6 @@
     refreshUI();
 
     el.ingameScoreWrap.hidden = true;
-    el.bossHpWrap.hidden = true;
     el.skillDock.hidden = true;
     el.resDist.textContent = finalDist;
     el.resNewBest.hidden = !isNew;
@@ -564,20 +554,9 @@
     state.dist = Math.max(state.dist, (s.x - W * 0.2) / 14);
     el.distVal.textContent = Math.floor(state.dist);
 
-    const remain = Math.max(0, Math.ceil(state.nextBossAt - state.dist));
-    const pct = Math.min(100, ((state.dist % 120) / 120) * 100);
-    el.bossProgressFill.style.width = `${state.boss ? 100 : pct}%`;
-    el.bossProgressLabel.textContent = state.boss ? '⚔️ 보스전!' : `보스까지 ${remain}m`;
-
-    if (!state.boss && state.dist >= state.nextBossAt) {
-      const sg = curStage();
-      state.boss = { name: sg.boss, maxHp: sg.bossHp, hp: sg.bossHp, color: sg.bossColor, flash: 0 };
-      el.bossHpWrap.hidden = false;
-      el.bossHpTitle.textContent = sg.boss;
-      el.bossHpCnt.textContent = `${sg.bossHp} / ${sg.bossHp}`;
-      el.bossHpFill.style.width = '100%';
-    }
-    if (state.boss && state.boss.flash > 0) state.boss.flash -= dt;
+    const feverPct = state.feverTimer > 0 ? 100 : ((state.combo % 5) / 5) * 100;
+    el.bossProgressFill.style.width = `${feverPct}%`;
+    el.bossProgressLabel.textContent = state.feverTimer > 0 ? '🔥 FEVER 2X!' : `피버 게이지 ${Math.round(feverPct)}%`;
 
     state.trail.push({ x: s.x, y: s.y, alpha: 0.85 });
     if (state.trail.length > 26) state.trail.shift();
@@ -595,23 +574,18 @@
     spawnRingsAhead();
     const ringBonusRange = st.id === 'thunder' ? 1.4 : 1.0;
     state.rings.forEach(r => {
-      if (!r.passed && Math.hypot(r.x - s.x, r.y - s.y) < (r.r + 18) * ringBonusRange) {
+      if (!r.passed && Math.hypot(r.x - s.x, r.y - s.y) < (r.r + 28) * ringBonusRange) {
         r.passed = true;
         state.ringsHit++;
         s.vx = Math.min(980, s.vx + 75);
         const bonus = Math.round((st.id === 'forest' ? 12 : 8) * st.bonus);
         state.runPearls += bonus;
-        showJudge(`🌟 링 +150PT! +${bonus}🫧`, '#fde047');
+        if (st.id === 'pirate') state.runGems += 1;
+        showJudge(`⭐ +150PT! +${bonus}🫧`, '#fde047');
         playTone(1046.5, 0.14, 'triangle', 0.14, 200);
       }
     });
     state.rings = state.rings.filter(r => !r.passed && r.x > state.camX - 100);
-
-    state.shots.forEach(sh => {
-      sh.t += dt * 4.5;
-      if (sh.t >= 1) damageBoss(sh.dmg);
-    });
-    state.shots = state.shots.filter(sh => sh.t < 1);
 
     const wY = waterY();
     if (s.y >= wY && s.vy > 0) {
@@ -688,23 +662,27 @@
     ctx.lineTo(W + 80, wY);
     ctx.stroke();
 
-    // 3. 황금 부스트 링 (다크 외곽선 + 강한 네온 글로우)
+    // 3. 작고 귀여운 카툰 별 코인 (수면 타겟 링과 절대 안 헷갈림!)
     state.rings.forEach(r => {
       const sx = r.x - state.camX;
+      const sy = r.y + Math.sin(state.time * 5 + r.x * 0.02) * 5;
       ctx.save();
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.lineWidth = 8;
+      ctx.translate(sx, sy);
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(sx, r.y, 12, r.r, 0, 0, Math.PI * 2);
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? 15 : 7;
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 4;
-      ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.ellipse(sx, r.y, 12, r.r, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-3, -3, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
 
@@ -740,40 +718,18 @@
       }
     }
 
-    // 5. 보스
-    if (state.boss) {
-      const bx = W * 0.82;
-      const by = wY - 48 + Math.sin(state.time * 2.5) * 6;
-      ctx.save();
-      if (state.boss.flash > 0) ctx.filter = 'brightness(2.4)';
-      const bg = ctx.createRadialGradient(bx, by, 8, bx, by, 62);
-      bg.addColorStop(0, `${state.boss.color}88`);
-      bg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(bx, by, 62, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = '72px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(state.boss.name.split(' ')[0], bx, by);
-      ctx.restore();
-    }
-
-    state.shots.forEach(sh => {
-      const cx = sh.x + (sh.tx - sh.x) * sh.t;
-      const cy = sh.y + (sh.ty - sh.y) * sh.t - Math.sin(sh.t * Math.PI) * 55;
-      ctx.fillStyle = sh.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // 6. 파문 & 궤적 & 돌
+    // 5. 카툰 파문
     state.ripples.forEach(r => {
-      ctx.strokeStyle = r.color;
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.globalAlpha = Math.max(0, r.alpha * 0.7);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(r.x - state.camX, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
       ctx.globalAlpha = Math.max(0, r.alpha);
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.ellipse(r.x - state.camX, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -809,10 +765,13 @@
 
     state.drops.forEach(d => {
       ctx.fillStyle = d.color;
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 1.8;
       ctx.globalAlpha = Math.min(1, d.life * 1.6);
       ctx.beginPath();
-      ctx.arc(d.x - state.camX, d.y, d.r, 0, Math.PI * 2);
+      ctx.arc(d.x - state.camX, d.y, d.r * 1.35, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.globalAlpha = 1;
     });
 
@@ -822,116 +781,92 @@
   function drawSkippingStone(st) {
     const s = state.stone;
     const sx = state.mode === 'lobby' ? W * 0.5 : s.x - state.camX;
-    const sy = state.mode === 'lobby' ? waterY() - 56 + Math.sin(state.time * 2.4) * 7 : s.y;
+    const sy = state.mode === 'lobby' ? waterY() - 62 + Math.sin(state.time * 2.4) * 8 : s.y;
 
     const heightAbove = Math.max(0, waterY() - sy);
-    ctx.fillStyle = `rgba(3, 10, 24, ${Math.max(0.1, 0.45 - heightAbove * 0.0025)})`;
+    ctx.fillStyle = `rgba(3, 10, 24, ${Math.max(0.12, 0.45 - heightAbove * 0.002)})`;
     ctx.beginPath();
-    ctx.ellipse(sx, waterY() + 3, 19, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, waterY() + 4, 30, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(s.pitch);
 
-    ctx.strokeStyle = state.hyperTimer > 0 ? '#fde047' : st.fx;
-    ctx.shadowColor = state.hyperTimer > 0 ? '#fde047' : st.fx;
-    ctx.shadowBlur = 14;
-    ctx.globalAlpha = 0.85;
-    ctx.lineWidth = 2.5;
+    // 2배 크기 카툰 돌맹이 캐릭터 몸통 (rx=32, ry=16)
+    ctx.fillStyle = st.color;
+    ctx.strokeStyle = '#1e1b4b';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.ellipse(0, 1, 26, 7.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = 1;
-
-    // 진한 다크 아웃라인으로 배경과 분리
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 32, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    // 납작한 물수제비 돌맹이 바디
-    const grad = ctx.createLinearGradient(-19, -9, 19, 9);
-    grad.addColorStop(0, st.rim);
-    grad.addColorStop(0.55, st.color);
-    grad.addColorStop(1, st.stripe);
-    ctx.fillStyle = grad;
+    // 카툰 광택 하이라이트
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 19, 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(-6, -7, 14, 4, -0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // 회전 하이라이트
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath();
-    ctx.ellipse(Math.cos(s.spinPhase) * 11, -3, 4.5, 1.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 쿠키런 스타일 캐릭터 장식 & 큰 눈망울 + 표정
-    if (st.id === 'river') {
-      // 파란 머리띠
+    // 캐릭터별 귀여운 카툰 장식
+    if (st.id === 'river' || st.id === 'pebble') {
       ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(-15, -7, 30, 3.2);
-    } else if (st.id === 'flame') {
-      // 타오르는 불꽃 갈기
-      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-27, -13, 54, 6, 3); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'flame' || st.id === 'phoenix') {
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(-14, -6); ctx.lineTo(-19, -15); ctx.lineTo(-8, -9);
-      ctx.lineTo(-3, -17); ctx.lineTo(2, -9); ctx.lineTo(9, -14); ctx.lineTo(10, -7);
-      ctx.closePath(); ctx.fill();
-    } else if (st.id === 'thunder') {
-      // 번개 안테나 + 네온 고글
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-8, -16); ctx.lineTo(-2, -16); ctx.lineTo(-5, -22); ctx.stroke();
+      ctx.moveTo(-22, -10); ctx.lineTo(-28, -26); ctx.lineTo(-12, -15);
+      ctx.lineTo(-4, -29); ctx.lineTo(4, -15); ctx.lineTo(14, -25); ctx.lineTo(18, -12);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (st.id === 'ice') {
-      // 얼음 왕관 결정
-      ctx.fillStyle = '#e0f2fe';
-      ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(-4, -17); ctx.lineTo(0, -10); ctx.lineTo(4, -17); ctx.lineTo(7, -8); ctx.closePath(); ctx.fill();
-    } else if (st.id === 'forest') {
-      // 새싹 잎사귀
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath(); ctx.ellipse(-2, -13, 6, 3.2, -0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(4, -13, 5, 2.8, 0.5, 0, Math.PI * 2); ctx.fill();
-    } else if (st.id === 'ninja') {
-      // 붉은 닌자 두건 리본
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-16, -7, 32, 3.5);
-      ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(-28, -11); ctx.lineTo(-25, -3); ctx.closePath(); ctx.fill();
-    } else if (st.id === 'galaxy') {
-      // 보라빛 별빛 망토 꼬리
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.85)';
-      ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-30, -8); ctx.lineTo(-26, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(-7, -28); ctx.lineTo(0, -17); ctx.lineTo(7, -28); ctx.lineTo(12, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'forest' || st.id === 'moss') {
+      ctx.fillStyle = '#4ade80'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(-5, -21, 10, 5, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(7, -21, 9, 4.5, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'thunder' || st.id === 'zeus') {
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-6, -15); ctx.lineTo(-12, -31); ctx.lineTo(-1, -24); ctx.lineTo(-5, -36); ctx.lineTo(6, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'ninja' || st.id === 'pirate') {
+      ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-28, -13, 56, 6, 3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-28, -11); ctx.lineTo(-44, -18); ctx.lineTo(-40, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'galaxy' || st.id === 'vampire') {
+      ctx.fillStyle = '#c084fc'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-24, -4); ctx.lineTo(-48, -14); ctx.lineTo(-42, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (st.id === 'dragon') {
-      // 황금 왕관
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(-9, -7); ctx.lineTo(-10, -16); ctx.lineTo(-4, -11);
-      ctx.lineTo(0, -18); ctx.lineTo(4, -11); ctx.lineTo(10, -16); ctx.lineTo(9, -7);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(-14, -14); ctx.lineTo(-16, -28); ctx.lineTo(-6, -19);
+      ctx.lineTo(0, -31); ctx.lineTo(6, -19); ctx.lineTo(16, -28); ctx.lineTo(14, -14);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
 
-    // 캐릭터 두 눈 (앞쪽을 바라보는 귀여운 큰 눈 + 눈동자 + 하이라이트)
-    [3, 11].forEach(ex => {
+    // 발그레한 핑크 볼터치
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
+    ctx.beginPath(); ctx.ellipse(-2, 5, 4.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(22, 5, 4.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 초롱초롱한 큰 눈망울
+    [4, 18].forEach(ex => {
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(ex, -1.2, 3.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = st.id === 'dragon' ? '#b91c1c' : '#0f172a';
-      ctx.beginPath(); ctx.arc(ex + 0.8, -1.2, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ex, -1, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath(); ctx.arc(ex + 1.2, -1, 3.0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(ex + 1.3, -2.0, 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + 2.0, -2.3, 1.3, 0, Math.PI * 2); ctx.fill();
     });
-    // 귀여운 미소
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.4;
+
+    // 방긋 웃는 입
+    ctx.strokeStyle = '#1e1b4b';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(7, 2.2, 2.8, 0.1, Math.PI - 0.1);
+    ctx.arc(11, 4, 4, 0.15, Math.PI - 0.15);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 19, 8.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -1050,17 +985,14 @@
     e.stopPropagation();
     if (save.meteorCnt <= 0) return;
     save.meteorCnt--;
+    state.feverTimer = 6.0;
+    state.runPearls += 30;
+    el.feverBanner.hidden = false;
     persist();
     refreshUI();
-    if (state.boss) {
-      state.shots.push({ x: W * 0.25, y: 120, tx: W * 0.82, ty: waterY() - 52, t: 0, dmg: 2, color: '#fb923c' });
-      showJudge('🔥 메테오 보스 타격!', '#fb923c');
-    } else {
-      state.runPearls += 25;
-      showJudge('🔥 메테오 진주 +25🫧', '#fb923c');
-    }
+    showJudge('🌟 스타 버스트! 피버 +30🫧', '#fde047');
     state.shake = 10;
-    playTone(220, 0.24, 'sawtooth', 0.16, -90);
+    playTone(880, 0.24, 'triangle', 0.16, 200);
   };
 
   resize();
