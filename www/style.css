@@ -300,7 +300,12 @@ html, body {
   padding: 22px 18px; text-align: center;
   box-shadow: 0 10px 0 #1e1b4b, 0 24px 50px rgba(0, 0, 0, 0.6);
 }
-.gacha-result-icon { font-size: 62px; margin: 10px 0 4px; }
+.gacha-result-icon { font-size: 62px; margin: 10px 0 4px; animation: gachaPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes gachaPop {
+  0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  60% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
 .gacha-result-name { font-size: 24px; color: #1e1b4b; }
 .gacha-result-desc { font-size: 13px; color: #475569; margin: 6px 0 16px; }
 
