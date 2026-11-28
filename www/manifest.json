@@ -1,0 +1,16 @@
+{
+  "name": "Skip Rhythm — 물수제비 리듬",
+  "short_name": "Skip Rhythm",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
