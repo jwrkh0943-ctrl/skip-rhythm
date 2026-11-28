@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div id="game-shell">
@@ -112,9 +112,10 @@
       <div class="lobby-panel">
         <div class="panel-tabs">
           <button class="tab-btn active" data-tab="upgrade">⚡ 강화</button>
-          <button class="tab-btn" data-tab="gacha">🎁 스톤 뽑기</button>
-          <button class="tab-btn" data-tab="stones">💎 스톤함</button>
-          <button class="tab-btn" data-tab="shop">🛒 스킬샵</button>
+          <button class="tab-btn" data-tab="gacha">🎁 뽑기</button>
+          <button class="tab-btn" data-tab="stones">💎 캐릭터</button>
+          <button class="tab-btn" data-tab="rank">🏆 랭킹</button>
+          <button class="tab-btn" data-tab="shop">🛒 스킬</button>
         </div>
 
         <div class="tab-content active" id="tab-upgrade">
@@ -169,6 +170,10 @@
           </div>
         </div>
 
+        <div class="tab-content" id="tab-rank">
+          <div class="rank-list" id="rankList"></div>
+        </div>
+
         <div class="tab-content" id="tab-shop">
           <div class="upgrade-grid">
             <div class="upg-card">
@@ -210,7 +215,8 @@
         <h2 class="result-dist"><span id="resDist">0</span>m</h2>
         <div class="result-new" id="resNewBest" hidden>🎉 NEW BEST RECORD!</div>
         <div class="result-stats">
-          <div class="res-box"><span>최대 콤보</span><strong id="resCombo">0x</strong></div>
+          <div class="res-box"><span>랭킹 포인트</span><strong id="resPoints">0 PT</strong></div>
+          <div class="res-box"><span>링 / 콤보</span><strong id="resCombo">0 / 0x</strong></div>
           <div class="res-box"><span>획득 진주</span><strong id="resPearls">+0 🫧</strong></div>
           <div class="res-box highlight"><span>획득 다이아</span><strong id="resGems">+0 💎</strong></div>
         </div>
@@ -222,6 +228,6 @@
     </section>
   </div>
 
-  <script src="game.js?v=9"></script>
+  <script src="game.js?v=10"></script>
 </body>
 </html>

@@ -9,11 +9,14 @@
 
   const STORAGE_KEY = 'skip_rhythm_v7_studio';
   const STONES = [
-    { id: 'river', name: '꼬마 강돌이', grade: 'COMMON', ico: '🪨', desc: '고유 스킬: 기본 비거리 & 진주 +10% (레벨당 +15%)', color: '#64748b', rim: '#f8fafc', stripe: '#334155', trail: 'rgba(186,230,253,0.8)', fx: '#38bdf8', bonus: 1.1 },
-    { id: 'flame', name: '불꽃 파이어스톤', grade: 'RARE', ico: '🔥', desc: '고유 스킬: PERFECT 시 가속 +15% 폭발', color: '#ef4444', rim: '#fde047', stripe: '#991b1b', trail: 'rgba(251,146,60,0.92)', fx: '#fb923c', bonus: 1.3 },
-    { id: 'thunder', name: '번개 스파크스톤', grade: 'EPIC', ico: '⚡', desc: '고유 스킬: 부스트 링 자석 범위 +40% 확대', color: '#06b6d4', rim: '#cffafe', stripe: '#155e75', trail: 'rgba(34,211,238,0.92)', fx: '#67e8f9', bonus: 1.5 },
-    { id: 'galaxy', name: '은하수 스타스톤', grade: 'EPIC', ico: '🌌', desc: '고유 스킬: 피버 타임 지속시간 +2초 연장', color: '#8b5cf6', rim: '#fbcfe8', stripe: '#4c1d95', trail: 'rgba(192,132,252,0.92)', fx: '#f472b6', bonus: 1.75 },
-    { id: 'dragon', name: '황금 용왕 스톤', grade: 'LEGENDARY', ico: '🐉', desc: '고유 스킬: 진주 2배 + 보스 타격 데미지 2배!', color: '#f59e0b', rim: '#fef08a', stripe: '#92400e', trail: 'rgba(253,224,71,0.98)', fx: '#fde047', bonus: 2.0 }
+    { id: 'river', name: '꼬마 강돌이', grade: 'COMMON', ico: '🪨', desc: '고유 스킬: 기본 비거리 & 진주 +10%', color: '#64748b', rim: '#f8fafc', stripe: '#334155', trail: 'rgba(186,230,253,0.85)', fx: '#38bdf8', bonus: 1.1 },
+    { id: 'flame', name: '불꽃 파이어', grade: 'RARE', ico: '🔥', desc: '고유 스킬: PERFECT 시 가속 +15% 폭발', color: '#ef4444', rim: '#fde047', stripe: '#991b1b', trail: 'rgba(251,146,60,0.95)', fx: '#fb923c', bonus: 1.3 },
+    { id: 'ice', name: '빙하 아이스', grade: 'RARE', ico: '❄️', desc: '고유 스킬: 수면 감속 25% 완화', color: '#38bdf8', rim: '#e0f2fe', stripe: '#0369a1', trail: 'rgba(125,211,252,0.95)', fx: '#bae6fd', bonus: 1.35 },
+    { id: 'forest', name: '숲의 요정', grade: 'RARE', ico: '🌿', desc: '고유 스킬: 부스트 링 진주 +50% 추가', color: '#22c55e', rim: '#dcfce7', stripe: '#15803d', trail: 'rgba(74,222,128,0.95)', fx: '#4ade80', bonus: 1.4 },
+    { id: 'thunder', name: '번개 스파크', grade: 'EPIC', ico: '⚡', desc: '고유 스킬: 부스트 링 자석 범위 +40%', color: '#06b6d4', rim: '#cffafe', stripe: '#155e75', trail: 'rgba(34,211,238,0.95)', fx: '#67e8f9', bonus: 1.55 },
+    { id: 'ninja', name: '닌자 쉐도우', grade: 'EPIC', ico: '🥷', desc: '고유 스킬: 콤보당 랭킹 포인트 +30%', color: '#334155', rim: '#cbd5e1', stripe: '#0f172a', trail: 'rgba(148,163,184,0.9)', fx: '#e2e8f0', bonus: 1.65 },
+    { id: 'galaxy', name: '은하수 스타', grade: 'EPIC', ico: '🌌', desc: '고유 스킬: 피버 타임 지속 +2초 연장', color: '#8b5cf6', rim: '#fbcfe8', stripe: '#4c1d95', trail: 'rgba(192,132,252,0.95)', fx: '#f472b6', bonus: 1.8 },
+    { id: 'dragon', name: '황금 용왕', grade: 'LEGENDARY', ico: '🐉', desc: '고유 스킬: 진주 2배 + 보스 타격 2배!', color: '#f59e0b', rim: '#fef08a', stripe: '#92400e', trail: 'rgba(253,224,71,0.98)', fx: '#fde047', bonus: 2.0 }
   ];
 
   const STAGES = [
@@ -29,6 +32,7 @@
         pearls: raw.pearls ?? 100,
         gems: raw.gems ?? 45,
         best: raw.best ?? 0,
+        bestPoints: raw.bestPoints ?? 0,
         powerLv: raw.powerLv ?? 1,
         spinLv: raw.spinLv ?? 1,
         pearlLv: raw.pearlLv ?? 1,
@@ -42,7 +46,7 @@
       };
     } catch {
       return {
-        pearls: 100, gems: 45, best: 0, powerLv: 1, spinLv: 1, pearlLv: 1,
+        pearls: 100, gems: 45, best: 0, bestPoints: 0, powerLv: 1, spinLv: 1, pearlLv: 1,
         unlocked: ['river'], stoneLv: { river: 1 }, selectedStone: 'river',
         stageIdx: 0, hyperCnt: 2, meteorCnt: 2, sound: true
       };
@@ -83,7 +87,9 @@
     resultOverlay: document.getElementById('resultOverlay'),
     resDist: document.getElementById('resDist'),
     resNewBest: document.getElementById('resNewBest'),
+    resPoints: document.getElementById('resPoints'),
     resCombo: document.getElementById('resCombo'),
+    rankList: document.getElementById('rankList'),
     resPearls: document.getElementById('resPearls'),
     resGems: document.getElementById('resGems'),
     toLobbyBtn: document.getElementById('toLobbyBtn'),
@@ -190,7 +196,7 @@
     mode: 'lobby',
     camX: 0, camZoom: 1, zoomPunch: 0, time: 0, shake: 0, hitStop: 0,
     gaugePos: 0, gaugeDir: 1,
-    dist: 0, skips: 0, combo: 0, maxCombo: 0, runPearls: 0, runGems: 0,
+    dist: 0, skips: 0, combo: 0, maxCombo: 0, ringsHit: 0, runPearls: 0, runGems: 0,
     feverTimer: 0, hyperTimer: 0, pendingQuality: null,
     stone: { x: 0, y: 0, vx: 0, vy: 0, pitch: 0, spinPhase: 0, spinSpeed: 18 },
     trail: [], ripples: [], drops: [], fxParts: [], rings: [], shots: [],
@@ -255,6 +261,26 @@
     el.upgradeCharBtn.disabled = save.pearls < cChar;
     el.stoneFxDesc.textContent = st.desc;
     renderStones();
+    renderRank();
+  }
+
+  function renderRank() {
+    const rivals = [
+      { name: '🐉 용왕마스터', pts: 4850, dist: 380 },
+      { name: '🔥 불꽃슈터', pts: 3120, dist: 245 },
+      { name: '⚡ 링헌터', pts: 1980, dist: 160 },
+      { name: '❄️ 아이스킹', pts: 1150, dist: 110 },
+      { name: '🪨 초보수제비', pts: 420, dist: 55 },
+      { name: '⭐ 나 (MY RECORD)', pts: save.bestPoints || 0, dist: Math.floor(save.best || 0), me: true }
+    ].sort((a, b) => b.pts - a.pts);
+
+    el.rankList.innerHTML = '';
+    rivals.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.className = `rank-row ${r.me ? 'me' : ''}`;
+      row.innerHTML = `<span>#${idx + 1} ${r.name}</span><span>${r.pts.toLocaleString()} PT (${r.dist}m)</span>`;
+      el.rankList.appendChild(row);
+    });
   }
 
   function renderStones() {
@@ -284,7 +310,7 @@
   function enterLaunch() {
     ensureAudio();
     state.mode = 'launch';
-    state.dist = 0; state.skips = 0; state.combo = 0; state.maxCombo = 0;
+    state.dist = 0; state.skips = 0; state.combo = 0; state.maxCombo = 0; state.ringsHit = 0;
     state.runPearls = 0; state.runGems = 0;
     state.feverTimer = 0; state.hyperTimer = 0;
     state.camX = 0; state.camZoom = 1; state.zoomPunch = 0;
@@ -475,8 +501,11 @@
     stopBgm();
     state.mode = 'result';
     const finalDist = Math.floor(state.dist);
+    const comboBonus = curStone().id === 'ninja' ? state.maxCombo * 65 : state.maxCombo * 50;
+    const totalPts = finalDist * 5 + state.ringsHit * 150 + comboBonus;
     const isNew = finalDist > save.best;
     if (isNew) save.best = finalDist;
+    if (totalPts > (save.bestPoints || 0)) save.bestPoints = totalPts;
     const distGems = Math.floor(finalDist / 40);
     state.runGems += distGems;
     save.pearls += state.runPearls;
@@ -489,7 +518,8 @@
     el.skillDock.hidden = true;
     el.resDist.textContent = finalDist;
     el.resNewBest.hidden = !isNew;
-    el.resCombo.textContent = `${state.maxCombo}x`;
+    el.resPoints.textContent = `${totalPts.toLocaleString()} PT`;
+    el.resCombo.textContent = `${state.ringsHit}개 / ${state.maxCombo}x`;
     el.resPearls.textContent = `+${state.runPearls} 🫧`;
     el.resGems.textContent = `+${state.runGems} 💎`;
     el.resultOverlay.hidden = false;
@@ -526,7 +556,8 @@
     const s = state.stone;
     const st = curStone();
     s.vy += GRAVITY * dt;
-    s.vx = Math.max(0, s.vx - (state.hyperTimer > 0 ? 0 : 17 * dt));
+    const drag = st.id === 'ice' ? 12 : 17;
+    s.vx = Math.max(0, s.vx - (state.hyperTimer > 0 ? 0 : drag * dt));
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.spinPhase += s.spinSpeed * dt;
@@ -573,10 +604,11 @@
     state.rings.forEach(r => {
       if (!r.passed && Math.hypot(r.x - s.x, r.y - s.y) < (r.r + 18) * ringBonusRange) {
         r.passed = true;
+        state.ringsHit++;
         s.vx = Math.min(980, s.vx + 75);
-        const bonus = Math.round(8 * st.bonus);
+        const bonus = Math.round((st.id === 'forest' ? 12 : 8) * st.bonus);
         state.runPearls += bonus;
-        showJudge(`🌟 부스트 링! +${bonus}🫧`, '#fde047');
+        showJudge(`🌟 링 +150PT! +${bonus}🫧`, '#fde047');
         playTone(1046.5, 0.14, 'triangle', 0.14, 200);
       }
     });
@@ -859,6 +891,20 @@
       // 번개 안테나 + 네온 고글
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-8, -16); ctx.lineTo(-2, -16); ctx.lineTo(-5, -22); ctx.stroke();
+    } else if (st.id === 'ice') {
+      // 얼음 왕관 결정
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(-4, -17); ctx.lineTo(0, -10); ctx.lineTo(4, -17); ctx.lineTo(7, -8); ctx.closePath(); ctx.fill();
+    } else if (st.id === 'forest') {
+      // 새싹 잎사귀
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.ellipse(-2, -13, 6, 3.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4, -13, 5, 2.8, 0.5, 0, Math.PI * 2); ctx.fill();
+    } else if (st.id === 'ninja') {
+      // 붉은 닌자 두건 리본
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-16, -7, 32, 3.5);
+      ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(-28, -11); ctx.lineTo(-25, -3); ctx.closePath(); ctx.fill();
     } else if (st.id === 'galaxy') {
       // 보라빛 별빛 망토 꼬리
       ctx.fillStyle = 'rgba(192, 132, 252, 0.85)';
