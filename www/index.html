@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0ea5e9" />
-  <title>Skip Rhythm — 쿠키런 스튜디오 에디션</title>
+  <title>Skip Rhythm — 오리지널 아케이드 v21</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
@@ -33,36 +33,34 @@
     <button id="muteBtn" class="icon-btn" aria-label="사운드 토글">🔊</button>
   </header>
 
-  <!-- 인게임 전용 HUD -->
+  <!-- 인게임 상단 점수 + 우측 액티브 스킬 -->
   <div id="ingameHud" class="ingame-hud" hidden>
     <div class="score-box">
       <div class="pt-val" id="ptVal">0 PT</div>
       <div class="dist-val" id="distVal">0m</div>
       <div class="combo-badge" id="comboBadge" hidden>0 COMBO!</div>
     </div>
-    <div class="skill-hud-pill" id="skillHudPill">✨ 고유 스킬</div>
+    <div class="ingame-right-col">
+      <div class="skill-hud-pill" id="skillHudPill">✨ 고유 스킬</div>
+      <div class="ingame-skills">
+        <button id="skillHyperBtn" class="skill-btn skill-cyan">⚡ <b id="skillHyperCnt">x1</b></button>
+        <button id="skillMeteorBtn" class="skill-btn skill-fire">🔥 <b id="skillMeteorCnt">x1</b></button>
+      </div>
+    </div>
   </div>
 
-  <!-- 인게임 카운트다운 / 조작 팁 -->
-  <div id="countdownBanner" class="countdown-banner" hidden>3</div>
-  <div id="tapGuideChip" class="tap-guide" hidden>👆 탭: 2단 점프 &nbsp;|&nbsp; 👇 꾹: 급강하 슈퍼 스킵!</div>
+  <!-- 인게임 카운트다운 -->
+  <div id="countdownBanner" class="countdown-banner" hidden>READY!</div>
 
-  <!-- 하단 액티브 아이템 버튼 (인게임) -->
-  <div id="ingameSkills" class="ingame-skills" hidden>
-    <button id="skillHyperBtn" class="skill-btn skill-cyan">
-      <span>⚡ 하이퍼</span>
-      <small id="skillHyperCnt">x1</small>
-    </button>
-    <button id="skillMeteorBtn" class="skill-btn skill-fire">
-      <span>🔥 스타버스트</span>
-      <small id="skillMeteorCnt">x1</small>
-    </button>
+  <!-- 인게임 원버튼 터치 가이드 (화면 아무 데나 탭!) -->
+  <div id="oneBtnGuide" class="one-btn-guide" hidden>
+    <div class="tap-ring-hint">👆 수면 링이 겹칠 때 화면을 <b>터치!</b></div>
   </div>
 
-  <!-- 쿠키런 스타일 로비 UI -->
+  <!-- 오리지널 로비 UI -->
   <main id="lobbyOverlay" class="lobby-overlay">
     <div class="lobby-title-wrap">
-      <div class="edition-badge">STUDIO EDITION v20</div>
+      <div class="edition-badge">ORIGINAL SPIRIT EDITION v21</div>
       <h1 class="game-logo">SKIP RHYTHM</h1>
       <div class="stage-selector">
         <button id="stBtn0" class="st-chip active">💎 에메랄드 호수</button>
@@ -70,21 +68,21 @@
       </div>
     </div>
 
-    <!-- 드로어 패널 (도크 버튼 클릭 시 열림) -->
+    <!-- 드로어 패널 -->
     <section id="lobbyDrawer" class="lobby-drawer" hidden>
       <div class="drawer-head">
-        <h2 id="drawerTitle">💎 광물 도감</h2>
+        <h2 id="drawerTitle">🎁 뽑기 · 도감</h2>
         <button id="closeDrawerBtn" class="drawer-close" aria-label="닫기">✕</button>
       </div>
 
       <div id="tab-upgrade" class="tab-content active">
         <div class="upg-grid">
           <div class="upg-row">
-            <div class="upg-info"><b>💪 투척 파워</b><small id="powerCostTxt">Lv.1</small></div>
+            <div class="upg-info"><b>💪 출발 속도</b><small id="powerCostTxt">Lv.1</small></div>
             <button id="upgPowerBtn" class="btn-buy">🫧 30</button>
           </div>
           <div class="upg-row">
-            <div class="upg-info"><b>🌀 슬램 반발력</b><small id="spinCostTxt">Lv.1</small></div>
+            <div class="upg-info"><b>⚡ 스킵 반발력</b><small id="spinCostTxt">Lv.1</small></div>
             <button id="upgSpinBtn" class="btn-buy">🫧 30</button>
           </div>
           <div class="upg-row">
@@ -99,63 +97,63 @@
           <div class="gacha-banner">
             <div class="gacha-chest">🎁</div>
             <div>
-              <div class="gacha-title">프리미엄 광물 요정 뽑기</div>
+              <div class="gacha-title">정령 소환 &amp; 도감 (15종)</div>
               <div class="gacha-rates">RARE 45% · EPIC 30% · UNIQUE 17% · LEGENDARY 8%</div>
             </div>
           </div>
-          <button id="gachaBtn" class="btn-gacha">💎 30 다이아로 1회 뽑기!</button>
+          <button id="gachaBtn" class="btn-gacha">💎 30 다이아로 정령 소환!</button>
+          <div id="stoneList" class="stone-grid"></div>
         </div>
-      </div>
-
-      <div id="tab-stones" class="tab-content">
-        <div id="stoneList" class="stone-grid"></div>
-      </div>
-
-      <div id="tab-pets" class="tab-content">
-        <div id="petList" class="pet-grid"></div>
       </div>
 
       <div id="tab-shop" class="tab-content">
         <div class="shop-grid">
           <div class="shop-card hot">
             <span class="shop-badge">HOT 🔥</span>
-            <div class="shop-name">초보자 스타터팩</div>
-            <div class="shop-desc">💎 다이아 100개 + 🫧 진주 300개</div>
-            <button id="buyStarterPackBtn" class="btn-buy btn-shop">무료 체험 받기!</button>
+            <div class="shop-info">
+              <div class="shop-name">초보자 스타터팩</div>
+              <div class="shop-desc">💎 다이아 100개 + 🫧 진주 300개</div>
+            </div>
+            <button id="buyStarterPackBtn" class="btn-buy btn-shop">무료 받기!</button>
           </div>
           <div class="shop-card">
-            <div class="shop-name">⚡ 하이퍼 스핀</div>
-            <div class="shop-desc">3초 무적 + 초고속 물수제비</div>
+            <div class="shop-info">
+              <div class="shop-name">⚡ 하이퍼 스핀</div>
+              <div class="shop-desc">3.5초 무적 + 초고속 물수제비</div>
+            </div>
             <button id="buyHyperBtn" class="btn-buy">💎 15</button>
           </div>
           <div class="shop-card">
-            <div class="shop-name">🔥 스타 버스트</div>
-            <div class="shop-desc">주변 별 & 진주 모두 흡수</div>
+            <div class="shop-info">
+              <div class="shop-name">🔥 스타 버스트</div>
+              <div class="shop-desc">주변 별 &amp; 진주 전체 흡수</div>
+            </div>
             <button id="buyMeteorBtn" class="btn-buy">💎 20</button>
           </div>
         </div>
       </div>
 
       <div id="tab-rank" class="tab-content">
+        <div class="sub-section-title">🐾 단짝 펫 선택</div>
+        <div id="petList" class="pet-grid"></div>
+        <div class="sub-section-title" style="margin-top:12px">🏆 최고 기록 랭킹</div>
         <div id="rankList" class="rank-list"></div>
       </div>
     </section>
 
-    <!-- 하단 도크 & 대형 PLAY 버튼 -->
+    <!-- 가독성 최고 하단 도크 (큼직한 4버튼 + PLAY!) -->
     <footer class="lobby-bottom">
       <div class="char-nameplate">
-        <span id="lobbyCharName">현무암</span>
+        <span id="lobbyCharName">루미</span>
         <span id="lobbyCharLv" class="lv-pill">Lv.1</span>
         <span id="lobbyPetBadge" class="pet-pill">💧 방울이</span>
       </div>
       <div class="bottom-bar-row">
         <nav class="dock-nav">
           <button class="dock-btn" data-tab="upgrade" data-title="⚡ 스탯 강화"><span>⚡</span><small>강화</small></button>
-          <button class="dock-btn" data-tab="gacha" data-title="🎁 프리미엄 뽑기"><span>🎁</span><small>뽑기</small></button>
-          <button class="dock-btn" data-tab="stones" data-title="💎 광물 요정 도감"><span>💎</span><small>도감</small></button>
-          <button class="dock-btn" data-tab="pets" data-title="🐾 단짝 펫"><span>🐾</span><small>펫</small></button>
+          <button class="dock-btn" data-tab="gacha" data-title="🎁 정령 소환 · 도감"><span>🎁</span><small>소환·도감</small></button>
           <button class="dock-btn" data-tab="shop" data-title="🛒 다이아 상점"><span>🛒</span><small>상점</small></button>
-          <button class="dock-btn" data-tab="rank" data-title="🏆 랭킹 보드"><span>🏆</span><small>랭킹</small></button>
+          <button class="dock-btn" data-tab="rank" data-title="🏆 펫 · 랭킹"><span>🏆</span><small>펫·랭킹</small></button>
         </nav>
         <button id="playBtn" class="btn-play-hero">
           <span class="play-ico">▶</span>
@@ -168,11 +166,10 @@
   <!-- 풀스크린 가챠 연출 모달 -->
   <div id="gachaModal" class="modal-backdrop" hidden>
     <div class="gacha-reveal-card">
-      <div class="gacha-rays"></div>
       <div id="gachaTierBadge" class="tier-badge">LEGENDARY</div>
-      <img id="gachaRevealImg" class="gacha-reveal-img" src="" alt="뽑기 캐릭터" />
-      <h2 id="gachaRevealName">에메랄드 요정</h2>
-      <p id="gachaRevealDesc">진주 획득량 +100% 축복!</p>
+      <img id="gachaRevealImg" class="gacha-reveal-img" src="" alt="소환된 정령" />
+      <h2 id="gachaRevealName">코멧</h2>
+      <p id="gachaRevealDesc">피버 2배 &amp; 불꽃 질주!</p>
       <button id="closeGachaModalBtn" class="btn-play-hero btn-sm">확인!</button>
     </div>
   </div>
@@ -207,6 +204,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=20"></script>
+  <script src="game.js?v=22"></script>
 </body>
 </html>
