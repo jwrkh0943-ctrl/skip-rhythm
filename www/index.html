@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Skip Rhythm — 물수제비 리듬</title>
+  <title>Skip Rhythm — 물수제비 리듬 v2</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="stylesheet" href="style.css" />
@@ -39,17 +39,35 @@
       </div>
     </header>
 
-    <!-- Best & Combo Floating -->
+    <!-- Best, Fever Gauge & Combo -->
     <div class="hud-sub">
-      <span>최고 기록: <strong id="hudBest">0m (0회)</strong></span>
+      <span>최고: <strong id="hudBest">0m (0회)</strong></span>
+      <div class="fever-wrap" id="feverWrap">
+        <span class="fever-label" id="feverLabel">FEVER</span>
+        <div class="fever-bar">
+          <div class="fever-fill" id="feverFill"></div>
+        </div>
+      </div>
       <span id="comboBadge" class="combo-badge hidden">0 COMBO</span>
+    </div>
+
+    <!-- Boss HUD -->
+    <div id="bossHud" class="boss-hud hidden">
+      <div class="boss-header">
+        <span id="bossName">🐢 거대 바위 거북</span>
+        <span id="bossHpText">4 / 4</span>
+      </div>
+      <div class="boss-bar">
+        <div class="boss-fill" id="bossFill"></div>
+      </div>
+      <div class="boss-hint">리듬 물수제비로 보스를 공격하세요!</div>
     </div>
 
     <!-- Center Prompt / Launch Gauge -->
     <div id="promptOverlay" class="prompt-overlay">
       <div class="title-card" id="titleCard">
-        <h1>물수제비 리듬</h1>
-        <p>화면을 <strong>꾹 눌렀다</strong> 초록 구간에서 떼고,<br/>물이 닿기 직전 링에 맞춰 <strong>리듬 탭!</strong></p>
+        <h1>물수제비 리듬 <span class="ver-badge">v2</span></h1>
+        <p>꾹 눌러 초록 구간에서 던지고,<br/>수면 링에 맞춰 탭! <strong>피버 &amp; 보스전</strong> 돌파!</p>
       </div>
       <div class="launch-gauge-wrap" id="launchGaugeWrap">
         <div class="launch-gauge-bar">
@@ -78,15 +96,18 @@
             <strong id="resBounces">0회</strong>
           </div>
           <div class="result-box">
-            <span class="r-label">최고 콤보</span>
-            <strong id="resCombo">0</strong>
+            <span class="r-label">처치 보스</span>
+            <strong id="resBosses">0마리</strong>
           </div>
           <div class="result-box">
             <span class="r-label">획득 진주</span>
             <strong id="resPearls">+0 🫧</strong>
           </div>
         </div>
-        <button id="retryBtn" class="primary-btn">다시 던지기</button>
+        <div class="modal-actions">
+          <button id="adDoubleBtn" class="ad-btn">🎬 광고 보고 진주 2배 받기</button>
+          <button id="retryBtn" class="primary-btn">다시 던지기</button>
+        </div>
       </div>
     </div>
 
